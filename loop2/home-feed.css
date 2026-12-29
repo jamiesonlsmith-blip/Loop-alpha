@@ -1,0 +1,24 @@
+.loop-tonight{box-sizing:border-box;margin:0 0 18px;padding:19px 18px 16px;border:1px solid #cddfd2;border-radius:25px;background:#f4faf4;box-shadow:0 10px 24px #0d482914;color:#123c2a}
+.loop-tonight-head{margin:0 0 13px}
+.loop-tonight-kicker{display:block;color:#41634e;font-size:.68rem;font-weight:850;letter-spacing:.15em}
+.loop-tonight-head h2{margin:3px 0 0;font-size:clamp(1.3rem,4vw,1.82rem);line-height:1.15;color:#123e2a;letter-spacing:-.025em}
+.loop-tonight-picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;list-style:none;margin:0;padding:0}
+.loop-tonight-picks li{min-width:0}
+.loop-tonight-card{box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;min-height:62px;height:100%;border:1px solid #dce9df;border-radius:15px;padding:8px 10px;background:#fff;text-align:left;font:inherit;color:#173e2b;cursor:pointer}
+.loop-tonight-card:hover{border-color:#56866b;background:#fbfdfb}
+.loop-tonight-card:focus-visible,.loop-tonight-action:focus-visible{outline:3px solid #18774c;outline-offset:2px}
+.loop-tonight-icon{flex:0 0 37px;height:37px;display:grid;place-items:center;border-radius:11px;background:#fae6a1;color:#345338}
+.loop-tonight-icon .loop-category-svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.loop-tonight-card-copy{min-width:0;flex:1;display:grid;gap:2px}
+.loop-tonight-category,.loop-tonight-source{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#446251;font-size:.7rem;line-height:1.2}
+.loop-tonight-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#153e2b;font-size:.88rem;line-height:1.2}
+.loop-tonight-chevron{color:#487258;font-size:1.15rem;line-height:1}
+.loop-tonight-status{color:#41634e;font-size:.78rem;line-height:1.45;margin-top:8px}
+.loop-tonight-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.loop-tonight-status:empty,.loop-tonight-actions:empty,.loop-tonight-picks:empty{display:none}
+.loop-tonight-action{cursor:pointer;padding:7px 11px;border:1px solid #9bb9a4;border-radius:999px;background:#fff;color:#194932;font:inherit;font-size:.78rem;font-weight:750}
+.loop-tonight-dialog{box-sizing:border-box;width:min(90vw,460px);border:1px solid #cddfd2;border-radius:22px;padding:22px;background:#f6fbf5;color:#153e2b}
+.loop-tonight-dialog::backdrop{background:#10261ec2}
+.loop-tonight-dialog h2{margin:5px 0 8px;color:#153e2b}
+.loop-tonight-dialog p{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:590px){.loop-tonight{padding:14px 11px 12px;border-radius:20px}.loop-tonight-picks{grid-template-columns:1fr;gap:6px}.loop-tonight-card{min-height:54px}.loop-tonight-head{margin:0 3px 10px}}

@@ -75,6 +75,7 @@
       if(result.error)throw result.error;
       if(member()?.id!==uid)return;
       memberships=joined?memberships.filter(x=>x!==id):[...memberships,id];
+      window.dispatchEvent(new Event('loop:memberships-changed'));
       const message=$('loopCommunityEditorStatus');
       if(message)message.textContent=(joined?'Left ':'Joined ')+(CATEGORIES.find(c=>c[0]===id)?.[2]||'community')+'.';
     }catch(e){

@@ -183,6 +183,7 @@
       if(joined&&state.active===category)state.active='all';
       state.error='';
       notify(joined?'Left '+categoryLabel(category):'Joined '+categoryLabel(category)+' community');
+      window.dispatchEvent(new Event('loop:memberships-changed'));
     }catch(e){state.error='Could not update membership. Try again.';console.warn(e)}
     finally{state.busy=false;draw()}
   }

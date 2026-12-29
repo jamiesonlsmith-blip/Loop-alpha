@@ -300,6 +300,7 @@
 <link rel="stylesheet" href="/social/profiles-messages.css">
 <link rel="stylesheet" href="/social/profile-layer.css">
 <link rel="stylesheet" href="/loop2/discovery-ui.css">
+<link rel="stylesheet" href="/loop2/home-feed.css">
 </head>
 <body>
   <div id="loopWallpaper" class="loop-wallpaper active" aria-hidden="true"></div>
@@ -398,13 +399,18 @@
 <p id="homeGreetingKicker" class="welcome-kicker">Welcome to</p>
 <h1 id="homeGreetingName">Loop</h1>
 <button type="button" id="loopWelcomeAvatar" class="loop-welcome-avatar" aria-label="Open my profile" onclick="showProfile()" hidden>?</button>
-<p id="homeGreetingCopy">Choose what you need and Loop will help narrow the decision.</p>
 </div>
 <div id="memberHomeBadge" class="member-home-badge" hidden>
 <span>◎</span><span><b>Your Loop</b><small id="memberHomeContext">Personalized around your tastes and Home Loop</small></span>
 </div>
 </section>
 
+<section class="loop-tonight" aria-labelledby="loopTonightTitle">
+  <header class="loop-tonight-head"><span class="loop-tonight-kicker">DISCOVER</span><h2 id="loopTonightTitle">Tonight in your Loop</h2></header>
+  <ol id="loopTonightPicks" class="loop-tonight-picks"></ol>
+  <div id="loopTonightStatus" class="loop-tonight-status" role="status">Finding picks for your Loop…</div>
+  <div id="loopTonightActions" class="loop-tonight-actions"></div>
+</section>
 <div class="home-universal-search" role="button" tabindex="0" onclick="openUniversalSearch()" onkeydown="if(event.key==='Enter')openUniversalSearch()">
 <span class="home-search-icon">⌕</span>
 <span><b>Search all of Loop</b><small>Not sure which category? Ask anything.</small></span>
@@ -1676,7 +1682,7 @@
     function setSetupInterestSelections(value){const selected=new Set(String(value||'').split(',').map(x=>x.trim()).filter(Boolean));document.querySelectorAll('#setupInterestPicker .interest-chip').forEach(button=>button.setAttribute('aria-pressed',String(selected.has(button.dataset.interest))));const input=document.getElementById('setupTastes');if(input)input.value=[...selected].join(', ')}
     function toggleSetupInterest(button){button.setAttribute('aria-pressed',button.getAttribute('aria-pressed')==='true'?'false':'true');const selected=[...document.querySelectorAll('#setupInterestPicker .interest-chip[aria-pressed="true"]')].map(x=>x.dataset.interest);document.getElementById('setupTastes').value=selected.join(', ')}
     function applyAccountState(){
-      const mode=getAccountMode(),data=getProfile(),member=document.getElementById('memberProfileContent'),guest=document.getElementById('guestProfileCard'),edit=document.getElementById('profileEditButton'),homeAvatar=document.getElementById('homeMiniAvatar'),loopLabel=document.getElementById('currentLoopLabel'),drawerAvatar=document.getElementById('drawerAccountAvatar'),drawerName=document.getElementById('drawerAccountName'),drawerMeta=document.getElementById('drawerAccountMeta'),drawerHomeLoop=document.getElementById('drawerHomeLoop'),drawerSignIn=document.getElementById('drawerSignIn'),drawerSignOut=document.getElementById('drawerSignOut'),greetingKicker=document.getElementById('homeGreetingKicker'),greetingName=document.getElementById('homeGreetingName'),greetingCopy=document.getElementById('homeGreetingCopy'),guestNudge=document.getElementById('guestHomeNudge'),guestNudgeTitle=document.getElementById('guestNudgeTitle'),guestNudgeCopy=document.getElementById('guestNudgeCopy'),guestProfileAction=document.getElementById('guestProfileAction'),memberBadge=document.getElementById('memberHomeBadge'),memberContext=document.getElementById('memberHomeContext'),communityTeaser=document.getElementById('memberCommunityTeaser'),communityAvatar=document.getElementById('communityAvatar');
+      const mode=getAccountMode(),data=getProfile(),member=document.getElementById('memberProfileContent'),guest=document.getElementById('guestProfileCard'),edit=document.getElementById('profileEditButton'),homeAvatar=document.getElementById('homeMiniAvatar'),loopLabel=document.getElementById('currentLoopLabel'),drawerAvatar=document.getElementById('drawerAccountAvatar'),drawerName=document.getElementById('drawerAccountName'),drawerMeta=document.getElementById('drawerAccountMeta'),drawerHomeLoop=document.getElementById('drawerHomeLoop'),drawerSignIn=document.getElementById('drawerSignIn'),drawerSignOut=document.getElementById('drawerSignOut'),greetingKicker=document.getElementById('homeGreetingKicker'),greetingName=document.getElementById('homeGreetingName'),guestNudge=document.getElementById('guestHomeNudge'),guestNudgeTitle=document.getElementById('guestNudgeTitle'),guestNudgeCopy=document.getElementById('guestNudgeCopy'),guestProfileAction=document.getElementById('guestProfileAction'),memberBadge=document.getElementById('memberHomeBadge'),memberContext=document.getElementById('memberHomeContext'),communityTeaser=document.getElementById('memberCommunityTeaser'),communityAvatar=document.getElementById('communityAvatar');
       const signedIn=isProfileMode();
       if(signedIn){
         const displayName=data.name||currentAuthUser?.user_metadata?.display_name||String(currentAuthUser?.email||'').split('@')[0]||'Loop member';
@@ -1684,7 +1690,6 @@
         member.classList.remove('guest-hidden');guest.classList.remove('active');edit.textContent='Edit profile';if(drawerSignIn)drawerSignIn.hidden=true;if(drawerSignOut)drawerSignOut.hidden=false;
         if(greetingKicker)greetingKicker.textContent=greetingForNow()+',';
         if(greetingName)greetingName.textContent=firstNameFor(data.name);
-        if(greetingCopy)greetingCopy.textContent='What are you looking for today? Your Loop will use your profile, preferences and context to make discovery more relevant.';
         if(guestNudge)guestNudge.hidden=true;if(memberBadge)memberBadge.hidden=false;if(communityTeaser)communityTeaser.hidden=false;
         if(memberContext)memberContext.textContent='Personalized'+(data.location?' · '+data.location:'');
         if(communityAvatar)communityAvatar.textContent=initialsFor(data.name);
@@ -1708,7 +1713,6 @@
         if(guestProfileAction)guestProfileAction.textContent=authBackendReady?'Sign in / Create account':(hasLocalResume?'Continue as '+firstNameFor(data.name):'Create profile');
         if(greetingKicker)greetingKicker.textContent='Welcome to';
         if(greetingName)greetingName.textContent='Loop';
-        if(greetingCopy)greetingCopy.textContent='Choose what you need and discover useful recommendations. Create a profile when you want Loop to know you.';
         if(guestNudge)guestNudge.hidden=false;if(memberBadge)memberBadge.hidden=true;if(communityTeaser)communityTeaser.hidden=true;
         if(homeAvatar)homeAvatar.textContent='G';
         if(loopLabel)loopLabel.textContent='● Current Loop · Nearby';
@@ -1906,5 +1910,6 @@
 <script src="/community/communities-v1.js"></script>
 <script src="/social/profiles-messages.js"></script>
 <script src="/social/profile-layer.js"></script>
+<script src="/loop2/home-feed.js"></script>
 </body>
 </html>
