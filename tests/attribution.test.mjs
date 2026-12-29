@@ -36,3 +36,22 @@ test('recommendation views no longer advertise invented peer-interest signals',a
   assert.match(html,/data-loop-source-key/);
   assert.match(html,/Place listing · no member recommendation yet/);
 });
+
+test('recommender identity, match, and rating come from separate genuine fields',()=>{
+  const author='11111111-1111-4111-8111-111111111111';
+  const viewer='22222222-2222-4222-8222-222222222222';
+  const opts={guide,viewer,preferences:{categories:{movies:['scifi'],restaurants:['burgers']}}};
+  const post={user_id:author,topic:'Recommendation',author_name:'Post author',rating_stars:5};
+  const profile={id:author,display_name:'Public profile name',avatar_url:'approved avatar',public_interests:'sci-fi'};
+  const model=A.memberModel(post,profile,opts);
+  assert.deepEqual(model,{name:'Public profile name',avatar:'approved avatar',match:50,rating:5,isOwn:false});
+  assert.deepEqual(A.memberFacts(model).map(x=>x.label),['50% taste match','Rated this 5 stars']);
+  assert.equal(A.memberModel({...post,topic:'Question'},profile,opts),null);
+  assert.equal(A.memberModel({...post,user_id:''},profile,opts),null);
+  assert.equal(A.memberModel(post,{...profile,id:viewer},opts).name,'Post author');
+  assert.equal(A.memberModel(post,{...profile,public_interests:''},opts).match,null);
+  assert.equal(A.memberModel(post,profile,{...opts,viewer:author}).match,null);
+  assert.equal(A.memberModel(post,profile,{...opts,viewer:null}).match,null);
+  assert.deepEqual(A.memberFacts(A.memberModel({...post,rating_stars:null},null,opts)),[]);
+  assert.equal(A.noMember,'No member recommendation yet');
+});

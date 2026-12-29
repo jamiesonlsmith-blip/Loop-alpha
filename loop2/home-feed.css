@@ -36,3 +36,15 @@
 .content-rec .loop-source-empty{font-weight:700}
 .loop-community-match{display:block;margin:3px 0}
 .loop-recommend-button{margin-top:10px}
+
+/* Recommender slot. Person-level taste fit is separate from the pick’s own score. */
+.loop-source{padding:6px 7px;gap:7px;border:1px solid #d4e6d7;border-radius:10px;background:#f1f8f0}
+.loop-source-pending{background:#f7faf6;border-color:#e1ebe1}
+.loop-source-pending .loop-source-avatar{background:#edf3eb}
+.loop-source-byline{display:grid;gap:3px;overflow:hidden}
+.loop-source-identity,.loop-source-facts{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 6px}
+.loop-source-label{font-size:.68rem;color:#3b5c47}
+.loop-source .loop-source-name{color:#133f2b;font-size:.82rem;font-weight:885}
+.loop-source-byline .loop-source-fact,.loop-community-match .loop-source-fact{padding:1px 5px;border-radius:8px;background:#e3f0e5;color:#21472e;font-size:.67rem;font-weight:700}
+.loop-source-byline .loop-source-rating,.loop-community-match .loop-source-rating{background:#faebaf;color:#4b3b0e}
+.loop-source .loop-source-empty{line-height:1.25;font-size:.68rem}

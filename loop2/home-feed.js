@@ -114,7 +114,7 @@
     open.type='button';open.onclick=()=>{dialog.close();if(item.kind==='community')root.showCommunity?.();else root.openCategory?.(item.category);};
     const buttons=el('div','loop-tonight-actions');buttons.append(close,open);
     const A=root.LoopAttribution,byline=el('span','loop-source');
-    A?.setAttribution(byline,item.post,item.kind==='catalog'?'Loop pick · no member recommendation yet':'');
+    A?.setAttribution(byline,item.post);
     if(!A)byline.hidden=true;
     if(item.key&&!item.post&&root.isProfileMode?.()){
       A?.isEnabled().then(enabled=>{
@@ -146,9 +146,7 @@
       const copy=el('span','loop-tonight-card-copy');
       copy.append(el('span','loop-tonight-category',labels[item.category]),el('strong','loop-tonight-name',item.title),
         el('small','loop-tonight-source',(item.post?item.meta:item.source+(item.meta?' · '+item.meta:''))||''));
-      if(item.post){
-        const byline=el('span','loop-source');root.LoopAttribution?.setAttribution(byline,item.post);copy.append(byline);
-      }
+      const byline=el('span','loop-source');root.LoopAttribution?.setAttribution(byline,item.post);copy.append(byline);
       button.append(item.movie&&root.LoopWatchPicks?root.LoopWatchPicks.artNode(item.movie,'loop-tonight-watch-art'):icon,copy,el('span','loop-tonight-chevron','›'));
       button.addEventListener('click',()=>showDetail(item));li.append(button);section.append(li);
     }
@@ -257,8 +255,15 @@
     const A=root.LoopAttribution;
     if(A&&user){
       try{
-        const exact=await timed(A.postsFor(picks.filter(item=>!item.movie).map(item=>item.key)),3200);
-        for(const item of picks)if(!item.post&&item.key&&exact.has(item.key))item.post=exact.get(item.key);
+        const byCategory=new Map();
+        for(const pick of picks)if(!pick.post&&!pick.movie&&pick.key){
+          if(!byCategory.has(pick.category))byCategory.set(pick.category,[]);
+          byCategory.get(pick.category).push(pick);
+        }
+        await timed(Promise.all([...byCategory].map(async ([category,rows])=>{
+          const exact=await A.postsFor(rows.map(row=>row.key),{category});
+          for(const row of rows)if(exact.has(row.key))row.post=exact.get(row.key);
+        })),3200);
       }catch{}
       try{await timed(A.loadPeople(picks.map(item=>item.post).filter(Boolean)),2300);}catch{}
       if(token!==generation)return;
