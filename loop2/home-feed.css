@@ -22,3 +22,17 @@
 .loop-tonight-dialog h2{margin:5px 0 8px;color:#153e2b}
 .loop-tonight-dialog p{white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:590px){.loop-tonight{padding:14px 11px 12px;border-radius:20px}.loop-tonight-picks{grid-template-columns:1fr;gap:6px}.loop-tonight-card{min-height:54px}.loop-tonight-head{margin:0 3px 10px}}
+
+.loop-source{display:flex;align-items:center;gap:8px;min-width:0;color:#244b36;font:inherit;text-align:left}
+.loop-source[hidden]{display:none}
+.loop-source-avatar{width:27px;height:27px;flex:none;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:#e7f3e9;color:#235035;font-size:.7rem;font-weight:800}
+.loop-source-avatar img{width:100%;height:100%;object-fit:cover}
+.loop-source-byline{min-width:0;display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 7px}
+.loop-source-byline b{font-size:.8rem;overflow-wrap:anywhere}
+.loop-source-byline small,.loop-source-empty,.loop-community-match{font-size:.73rem;line-height:1.4;color:#395a49}
+.loop-tonight-card-copy .loop-source{margin-top:4px}
+.loop-tonight-dialog .loop-source{margin:6px 0 10px}
+.content-rec .loop-source,.place-result-body .loop-source{margin-top:8px}
+.content-rec .loop-source-empty{font-weight:700}
+.loop-community-match{display:block;margin:3px 0}
+.loop-recommend-button{margin-top:10px}

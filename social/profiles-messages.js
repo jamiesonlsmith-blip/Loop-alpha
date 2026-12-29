@@ -54,10 +54,11 @@ if(typeof originalApply==='function')window.applyAccountState=function(){
 async function cardsFor(ids){
  const valid=[...new Set(ids.filter(uuid))].filter(id=>!cache.has(id));
  if(!valid.length)return;
- const client=db();if(!client||!me())return;
+ const client=db(),viewer=me()?.id;if(!client||!viewer)return;
  for(let i=0;i<valid.length;i+=50){
   const set=valid.slice(i,i+50);
   const {data,error}=await client.rpc('loop_member_cards',{target_ids:set});
+  if(me()?.id!==viewer)return;
   if(error){console.warn('Loop member cards:',error.message);return;}
   for(const entry of data||[])cache.set(entry.id,entry);
  }
@@ -336,6 +337,6 @@ function init(){
  createProfileControls();setupDialogs();buildMessages();bindEvents();ownAppearance();
  refreshUnread();
 }
-window.LoopProfiles={enrichCommunity,openMember,openMessagesWith,refreshUnread,avatarHTML,clearOwnCard:()=>{if(me()?.id)cache.delete(me().id);}};
+window.LoopProfiles={loadMemberCards:cardsFor,memberCard:cardFor,enrichCommunity,openMember,openMessagesWith,refreshUnread,avatarHTML,clearOwnCard:()=>{if(me()?.id)cache.delete(me().id);}};
 init();
 })();

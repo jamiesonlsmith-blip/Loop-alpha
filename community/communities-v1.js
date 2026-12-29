@@ -13,6 +13,7 @@
     {id:'movies',name:'Movies & TV',icon:'🎬',hint:'Shows & films'},
     {id:'music',name:'Music',icon:'🎵',hint:'Artists & concerts'}
   ];
+  let linkedRecommendation=null;
   const byId=Object.fromEntries(categories.map(c=>[c.id,c]));
   const state={member:null,joined:new Set(),active:'all',tab:'For You',posts:[],replies:[],reactions:[],bookmarks:[],busy:false,loading:false,error:'',ready:false};
   const shell=document.querySelector('#communityPage .community-shell');
@@ -120,7 +121,8 @@
       return '<article class="c1-post"><div class="c1-post-head"><button type="button" class="loop-contributor" data-loop-member="'+latestId(p.user_id)+'">'+
         '<span class="loop-mini-member" data-loop-member-avatar="'+latestId(p.user_id)+'">'+safe(initialsFor(p.author_name))+'</span>'+
         '<span class="c1-byline"><b>'+safe(p.author_name)+'</b><span class="loop-rep" data-loop-reputation="'+latestId(p.user_id)+'"></span><small>'+categoryIcon(p.category)+' '+safe(categoryLabel(p.category))+
-        (p.area?' · '+safe(p.area):'')+' · '+displayDate(p.created_at)+'</small></span></button><span class="c1-post-kind">'+safe(p.topic)+'</span></div>'+
+        (p.area?' · '+safe(p.area):'')+' · '+displayDate(p.created_at)+'</small>'+
+        (['Recommendation','Local find'].includes(p.topic)?'<span class="loop-community-match" data-loop-post-source="'+latestId(p.id)+'">Recommended by a Loop member</span>':'')+'</span></button><span class="c1-post-kind">'+safe(p.topic)+'</span></div>'+
         '<div class="c1-post-body">'+safe(p.content)+'</div>'+
         (replies.length?'<div class="c1-post-replies">'+replies.map(r=>'<div class="c1-reply"><button type="button" class="loop-reply-author" data-loop-member="'+latestId(r.user_id)+'">'+safe(r.author_name)+'</button>'+safe(r.content)+'</div>').join('')+'</div>':'')+
         '<div class="c1-post-actions"><button class="'+(n.liked?'on':'')+'" data-action="like" data-id="'+latestId(p.id)+'">'+(n.liked?'♥':'♡')+' Helpful · '+n.likes.length+'</button>'+
@@ -133,7 +135,11 @@
     }).join('');
     const note=document.getElementById('c1Note');
     note.textContent=state.tab==='Nearby'?'Nearby matches your profile’s general home area, not GPS distance.':state.tab==='Trending'?'Trending reflects recent helpful reactions and replies, not inflated sample counts.':'Recommendations are shared by actual Loop members. Helpfulness and relevance matter more than popularity.';
-    if(window.LoopProfiles?.enrichCommunity)window.LoopProfiles.enrichCommunity(posts,state.replies);
+    const viewer=user()?.id;
+    window.LoopAttribution?.renderCommunityMetadata(box,posts);
+    if(window.LoopProfiles?.enrichCommunity)window.LoopProfiles.enrichCommunity(posts,state.replies).then(()=>{
+      if(user()?.id===viewer)window.LoopAttribution?.renderCommunityMetadata(box,posts);
+    }).catch(()=>{});
   }
   function draw(){renderInterests();renderMine();renderTabs();setError(state.error);renderFeed()}
   async function loadData(){
@@ -142,10 +148,12 @@
     if(!auth||!client){state.ready=false;state.error='Sign in to explore and join real Loop Communities.';draw();return}
     state.loading=true;state.error='';draw();
     try{
+      const queryPosts=fields=>client.from('community_posts').select(fields).order('created_at',{ascending:false}).limit(150);
       const results=await Promise.all([
         client.from('community_memberships').select('category').eq('user_id',auth.id),
-        client.from('community_posts').select('id,user_id,author_name,category,topic,content,area,created_at').order('created_at',{ascending:false}).limit(150)
+        window.LoopAttribution?.selectPosts(queryPosts)||queryPosts('id,user_id,author_name,category,topic,content,area,created_at')
       ]);
+      if(user()?.id!==auth.id)return;
       for(const result of results)if(result.error)throw result.error;
       state.joined=new Set((results[0].data||[]).map(row=>row.category));
       state.posts=results[1].data||[];
@@ -158,6 +166,7 @@
         extra.push(client.from('community_reactions').select('post_id,user_id').in('post_id',ids).limit(1500));
       }
       const related=await Promise.all(extra);
+      if(user()?.id!==auth.id)return;
       for(const result of related)if(result.error)throw result.error;
       state.bookmarks=related[0].data||[];
       state.replies=ids.length?related[1].data||[]:[];
@@ -207,7 +216,7 @@
     if(!post||post.user_id!==user()?.id||!window.confirm('Delete your post and its replies?'))return;
     const res=await db().from('community_posts').delete().eq('id',id).eq('user_id',user().id);
     if(res.error)return notify('Unable to delete your post.');
-    await loadData();notify('Post deleted');
+    window.dispatchEvent(new Event('loop:recommendations-changed'));await loadData();notify('Post deleted');
   }
   function dialogCategory(){
     const select=document.getElementById('communityPostCategory');
@@ -221,13 +230,58 @@
     [...topic.options].filter(o=>o.value==='Entertainment').forEach(o=>o.remove());
     const field=document.createElement('div');field.className='field';field.innerHTML='<label for="communityPostCategory">Community</label><select id="communityPostCategory" required></select>';
     topic.closest('.field').before(field);
+    const rating=document.createElement('div');rating.className='field';rating.id='loopRatingField';rating.hidden=true;
+    rating.innerHTML='<label for="loopPostRating">Your rating (optional)</label><select id="loopPostRating"><option value="">No rating</option><option value="1">1 star</option><option value="2">2 stars</option><option value="3">3 stars</option><option value="4">4 stars</option><option value="5">5 stars</option></select>';
+    topic.closest('.field').after(rating);topic.addEventListener('change',updatePostRating);
+    const target=document.createElement('p');target.className='panel-note';target.id='loopPostTarget';target.hidden=true;
+    rating.after(target);
     const postBox=document.getElementById('communityPostText');
     postBox.setAttribute('placeholder','Tell people what made this park, restaurant, song, shop or experience worth sharing…');
   }
+  let composerSupportsRatings=false;
+  function updatePostRating(){
+    const topic=document.getElementById('communityTopic').value;
+    const field=document.getElementById('loopRatingField');
+    const visible=composerSupportsRatings&&['Recommendation','Local find'].includes(topic);
+    field.hidden=!visible;field.style.display=visible?'':'none';
+    if(!visible)document.getElementById('loopPostRating').value='';
+  }
   const originalPost=window.openCommunityPost;
+  function openComposer(target=null){
+    linkedRecommendation=target;composerSupportsRatings=false;
+    const category=document.getElementById('communityPostCategory'),topic=document.getElementById('communityTopic');
+    dialogCategory();
+    category.disabled=Boolean(target);topic.disabled=Boolean(target);
+    if(target){category.value=target.category;topic.value='Recommendation';}
+    const label=document.getElementById('loopPostTarget');label.hidden=!target;
+    label.textContent=target?'Recommending: '+target.title:'';
+    document.getElementById('loopPostRating').value='';updatePostRating();originalPost();
+    const viewer=user()?.id;
+    window.LoopAttribution?.isEnabled().then(enabled=>{
+      if(user()?.id!==viewer||!document.getElementById('communityPostDialog').open)return;
+      composerSupportsRatings=enabled;updatePostRating();
+    });
+  }
   window.openCommunityPost=function(){
     if(!state.joined.size)return notify('Join a community before posting.');
-    dialogCategory();originalPost();
+    openComposer();
+  };
+  window.openLinkedRecommendation=async function(key,category,title){
+    const A=window.LoopAttribution;
+    if(!A?.validKey(key)||!A.knownCategories.has(category))return;
+    if(!requireProfile('Loop Community'))return;
+    const auth=user(),client=db();
+    if(!auth||!client||!(await A.isEnabled()))return notify('Ratings are not available yet.');
+    try{
+      const result=await client.from('community_memberships').select('category').eq('user_id',auth.id);
+      if(user()?.id!==auth.id)return;
+      if(result.error)throw result.error;
+      state.joined=new Set((result.data||[]).map(row=>row.category));
+      if(!state.joined.has(category)){
+        showCommunity();notify('Join '+categoryLabel(category)+' to recommend this pick.');return;
+      }
+      openComposer({key,category,title});
+    }catch{notify('Could not load your communities. Try again.');}
   };
   window.submitCommunityPost=async function(event){
     event.preventDefault();
@@ -237,13 +291,20 @@
     if(!state.joined.has(category))return notify('Join the selected community first.');
     const button=event.target.querySelector('button.primary');button.disabled=true;
     try{
-      const result=await db().from('community_posts').insert({
-        user_id:user().id,author_name:(getProfile().name||'Loop member').slice(0,120),
-        area:homeArea(),category,topic,content
-      }).select('id').single();
+      const A=window.LoopAttribution,viewer=user()?.id,client=db();
+      if(!viewer||!client)throw new Error('Sign in first');
+      const payload={user_id:viewer,author_name:(getProfile().name||'Loop member').slice(0,120),area:homeArea(),category,topic,content};
+      if(composerSupportsRatings&&A?.ratedTopics.includes(topic)){
+        const rating=Number(document.getElementById('loopPostRating').value);
+        if(A.validStars(rating))payload.rating_stars=rating;
+        if(linkedRecommendation&&A.validKey(linkedRecommendation.key)&&linkedRecommendation.category===category)
+          payload.recommendation_key=linkedRecommendation.key;
+      }else if(linkedRecommendation)throw new Error('Linked recommendations are not enabled');
+      const result=await client.from('community_posts').insert(payload).select('id').single();
       if(result.error)throw result.error;
       document.getElementById('communityPostDialog').close();
       state.active=category;state.tab='New';
+      window.dispatchEvent(new Event('loop:recommendations-changed'));
       await loadData();
       recordReputationEvent(topic==='Recommendation'||topic==='Local find'?'recommendation':'community_post',result.data.id,category);
       notify('Your post is live in '+categoryLabel(category));

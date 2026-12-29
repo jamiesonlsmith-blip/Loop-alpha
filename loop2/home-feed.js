@@ -21,7 +21,7 @@
   function pickTopFive(items,categories){
     const allowed=new Set(categories),groups=new Map(),seen=new Set(),picks=[];
     for(const item of [...items].sort((a,b)=>b.score-a.score)){
-      const key=normalized(item.title);
+      const key=item.key||normalized(item.title);
       if(!allowed.has(item.category)||!key||seen.has(key))continue;
       seen.add(key);
       if(!groups.has(item.category))groups.set(item.category,[]);
@@ -43,7 +43,7 @@
         const selectedHits=options.filter(([,label,pattern])=>tags.some(tag=>matches(tag,label)||new RegExp('^(?:'+pattern+')$','i').test(tag))).length;
         const tasteHits=tags.filter(tag=>matches(tastes,tag)).length;
         return {category,kind:'catalog',title:item.title,detail:item.reason,meta:item.meta,
-          source:starter?'Starter pick':selectedHits||tasteHits?'Matches your tastes':'From this category',
+          key:root.LoopAttribution?.catalogKey(category,item.title),source:starter?'Starter pick':selectedHits||tasteHits?'Matches your tastes':'From this category',
           score:20+selectedHits*8+tasteHits*4-index/100};
       });
     });
@@ -58,7 +58,7 @@
       const sameArea=localPosts.has(post.category)&&normalized(area)&&normalized(area)===normalized(post.area);
       const age=Math.max(0,(Date.now()-Date.parse(post.created_at))/86400000)||0;
       return {category:post.category,kind:'community',title:text,detail:text,
-        source:clean(post.author_name)?'Shared by '+clean(post.author_name):'Shared in Community',
+        post,key:root.LoopAttribution?.validKey(post.recommendation_key)?post.recommendation_key:'',source:clean(post.author_name)?'Shared by '+clean(post.author_name):'Shared in Community',
         score:40+hits*9+(sameArea?6:0)+Math.max(0,6-age/5)};
     });
   }
@@ -85,7 +85,7 @@
     if(item.kind==='place'&&typeof root.openSearchPlace==='function'){
       const place=item.place;
       root.openSearchPlace({dataset:{name:item.title,category:labels[item.category],
-        placeId:clean(place.place_id||place.osm_id||item.title).replace(/[^a-zA-Z0-9_-]+/g,'-'),
+        sourceKey:item.key,sourceCategory:item.category,placeId:clean(place.place_id||place.osm_id||item.title).replace(/[^a-zA-Z0-9_-]+/g,'-'),
         guideSourceId:clean(place.place_id),address:item.detail,photo:place.loop_user_photo_url||place.loop_photo_url||'',
         photoSource:place.loop_photo_source_url||'',photoGallery:place.loop_photo_gallery_url||'',matchNote:place.loop_match_note||''}});
       return;
@@ -96,7 +96,18 @@
     const open=el('button','loop-tonight-action',item.kind==='community'?'Open Community':'Explore '+labels[item.category]);
     open.type='button';open.onclick=()=>{dialog.close();if(item.kind==='community')root.showCommunity?.();else root.openCategory?.(item.category);};
     const buttons=el('div','loop-tonight-actions');buttons.append(close,open);
-    dialog.append(el('span','loop-tonight-kicker',item.source),head,el('p','',item.detail),buttons);
+    const A=root.LoopAttribution,byline=el('span','loop-source');
+    A?.setAttribution(byline,item.post,item.kind==='catalog'?'Loop pick · no member recommendation yet':'');
+    if(!A)byline.hidden=true;
+    if(item.key&&!item.post&&root.isProfileMode?.()){
+      A?.isEnabled().then(enabled=>{
+        if(!enabled||!dialog.open)return;
+        const recommend=el('button','loop-tonight-action','Recommend this');
+        recommend.type='button';recommend.onclick=()=>{dialog.close();root.openLinkedRecommendation?.(item.key,item.category,item.title);};
+        buttons.append(recommend);
+      });
+    }
+    dialog.append(el('span','loop-tonight-kicker',labels[item.category]),head,byline,el('p','',item.detail),buttons);
     dialog.addEventListener('close',()=>dialog.remove(),{once:true});
     doc.body.append(dialog);dialog.showModal();
   }
@@ -108,7 +119,10 @@
       icon.innerHTML=root.loopCategoryIconSvg?.(item.category)||'';
       const copy=el('span','loop-tonight-card-copy');
       copy.append(el('span','loop-tonight-category',labels[item.category]),el('strong','loop-tonight-name',item.title),
-        el('small','loop-tonight-source',item.source+(item.meta?' · '+item.meta:'')));
+        el('small','loop-tonight-source',(item.post?item.meta:item.source+(item.meta?' · '+item.meta:''))||''));
+      if(item.post){
+        const byline=el('span','loop-source');root.LoopAttribution?.setAttribution(byline,item.post);copy.append(byline);
+      }
       button.append(icon,copy,el('span','loop-tonight-chevron','›'));
       button.addEventListener('click',()=>showDetail(item));li.append(button);section.append(li);
     }
@@ -145,7 +159,7 @@
     const payload=await response.json();
     const direct=(Array.isArray(payload.items)?payload.items:[]).filter(p=>p.loop_match_type==='direct');
     return guide.rankPlaces(direct,prefs,category,plan.query,{},{}).slice(0,5).map((place,index)=>({
-      category,kind:'place',place,title:clean(place.loop_name||place.name),
+      category,kind:'place',place,key:root.LoopAttribution?.placeKey(place),title:clean(place.loop_name||place.name),
       source:plan.personalized&&place.loop_guide_matched?'Near you · matches your tastes':'Near you',
       detail:clean(place.loop_full_address||place.display_name||place.loop_short_address),
       meta:clean(place.loop_short_address),score:26+(place.loop_guide_matched?5:0)-index/10
@@ -191,9 +205,11 @@
     if((user&&client&&joined.length)||(coords&&local.length))draw(initial,'Finding more picks…',opts);
     const pending=[];
     if(user&&client&&joined.length){
-      pending.push(timed(readRows(client.from('community_posts').select('user_id,author_name,category,topic,content,area,created_at')
+      const query=fields=>client.from('community_posts').select(fields)
         .in('category',eligible).in('topic',['Recommendation','Local find']).neq('user_id',user.id)
-        .order('created_at',{ascending:false}).limit(120)),5500)
+        .order('created_at',{ascending:false}).limit(120);
+      const A=root.LoopAttribution;
+      pending.push(timed(A?readRows(A.selectPosts(query)):readRows(query('id,user_id,author_name,category,topic,content,area,created_at')),6500)
         .then(posts=>communityCards(posts,eligible,guide,prefs,profile.location,user.id)));
     }
     if(coords&&local.length){
@@ -206,6 +222,15 @@
     const settled=await Promise.allSettled(pending);
     if(token!==generation)return;
     const picks=pickTopFive(catalog.concat(...settled.filter(x=>x.status==='fulfilled').map(x=>x.value)),eligible);
+    const A=root.LoopAttribution;
+    if(A&&user){
+      try{
+        const exact=await timed(A.postsFor(picks.map(item=>item.key)),3200);
+        for(const item of picks)if(!item.post&&item.key&&exact.has(item.key))item.post=exact.get(item.key);
+      }catch{}
+      try{await timed(A.loadPeople(picks.map(item=>item.post).filter(Boolean)),2300);}catch{}
+      if(token!==generation)return;
+    }
     failed=failed||settled.some(x=>x.status==='rejected');
     const message=failed?'Some picks couldn’t load.':
       useStarter?'Starter picks while your Loop gets to know you.':
@@ -222,5 +247,6 @@
     const result=await save.apply(this,arguments);void refresh(true);return result;
   };
   root.addEventListener('loop:memberships-changed',()=>void refresh(true));
+  root.addEventListener('loop:recommendations-changed',()=>void refresh(true));
   void refresh();
 })(typeof window==='undefined'?globalThis:window);
