@@ -43,6 +43,7 @@ declare
   memo text;
   answer jsonb;
   can_share boolean;
+  review_point boolean;
   marks text[];
 begin
   if p_uid is null then return jsonb_build_object('ok',false); end if;
@@ -135,10 +136,14 @@ begin
       t.answered_at<now()-interval '24 hours' or memo is null or char_length(memo)>140 or memo ~ '[\r\n]' then
       return jsonb_build_object('ok',false);
     end if;
-    if t.shared_note=memo then return jsonb_build_object('ok',true); end if;
+    if t.shared_note=memo then return jsonb_build_object('ok',true,'reviewPoint',false); end if;
     if t.shared_note is not null then return jsonb_build_object('ok',false); end if;
     update public.loop_worth_it_feedback set shared_note=memo,shared_at=now() where id=t.id;
-    return jsonb_build_object('ok',true);
+    insert into public.reputation_events(user_id,event_type,source_key,category,points)
+      values(p_uid,'interaction','worth-it-review:'||t.id::text,t.category,1)
+      on conflict (user_id,event_type,source_key) do nothing
+      returning true into review_point;
+    return jsonb_build_object('ok',true,'reviewPoint',coalesce(review_point,false));
   end if;
   if t.answered_at is not null and p_action='answer' and t.worth_it=(p_data->>'worthIt')::boolean then
     return jsonb_build_object('ok',true,'added',false,'canShare',can_share); -- safe retry after the response is lost

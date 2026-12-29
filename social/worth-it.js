@@ -85,6 +85,7 @@
             if(!container.contains(follow))return;
             heading.textContent='Shared with your Loop';
             body.textContent='Your take will appear on this pick for members of '+community+'.';
+            if(sent.reviewPoint)receipt.textContent='Your quick take earned 1 more trust point.';
             follow.remove();done();
           }catch{
             if(container.contains(follow))status.textContent='Your vote is saved. Couldn’t share your take. Try again.';
@@ -170,7 +171,9 @@
             ...votes.filter(v=>pair(v)!==pair(item))].slice(0,100);
           changed();void root.refreshReputation?.();
         }
-        if(result?.ok&&checkAccount()===id&&action==='share-note')invalidateCard(pair(item));
+        if(result?.ok&&checkAccount()===id&&action==='share-note'){
+          invalidateCard(pair(item));void root.refreshReputation?.();
+        }
         return result;
       });
     }).finally(()=>{if(inflight===task)inflight=null;});
@@ -221,9 +224,9 @@
             const viewerId=checkAccount();
             remove.disabled=true;
             const result=await api('remove-note',{id:review.id},viewerId);
-            if(!viewerId||checkAccount()!==viewerId||!line.isConnected)return;
+            if(!viewerId||checkAccount()!==viewerId)return;
             if(result?.ok)invalidateCard(key);
-            else {remove.textContent='Couldn’t remove. Try again.';remove.disabled=false;}
+            else if(line.isConnected){remove.textContent='Couldn’t remove. Try again.';remove.disabled=false;}
           });
         }
       }

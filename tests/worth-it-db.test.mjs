@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 
-test('delayed feedback awards one point, keeps notes private, and scopes aggregate counts', {
+test('votes and shared reviews award one point each, enforce deduplication and scope visibility', {
   skip:process.env.LOOP_PGLITE_MODULE?false:'Set LOOP_PGLITE_MODULE to a PGlite entry point'
 },async()=>{
   const {PGlite}=await import(process.env.LOOP_PGLITE_MODULE);
@@ -57,7 +57,8 @@ test('delayed feedback awards one point, keeps notes private, and scopes aggrega
     await db.query("update public.loop_worth_it_feedback set note='old private note' where id=$1",[row.id]);
     assert.deepEqual(await notes(ids[1]),[]);
     assert.equal((await call(ids[1],'share-note',{id:row.id,note:'not my vote'})).ok,false);
-    assert.equal((await call(ids[0],'share-note',{id:row.id,note:'Sharp dialogue'})).ok,true);
+    assert.equal((await call(ids[0],'share-note',{id:row.id,note:'Sharp dialogue'})).reviewPoint,true);
+    assert.equal((await call(ids[0],'share-note',{id:row.id,note:'Sharp dialogue'})).reviewPoint,false);
     assert.deepEqual(await notes(ids[1]),[
       {category:'movies',item_key:item.key,worth_it:true,text:'Sharp dialogue',mine:false}
     ]);
@@ -71,6 +72,7 @@ test('delayed feedback awards one point, keeps notes private, and scopes aggrega
     assert.equal((await call(ids[0],'remove-note',{id:row.id})).ok,true);
     await db.query("insert into community_memberships values ($1,'movies')",[ids[0]]);
     assert.deepEqual(await notes(ids[1]),[]); // rejoining doesn't republish a removed note
+    assert.equal((await call(ids[0],'share-note',{id:row.id,note:'Great banter instead'})).reviewPoint,false);
     assert.equal((await call(ids[1],'queue',item)).ok,true);
     await db.query("update public.loop_worth_it_feedback set due_at=now()-interval '1 minute' where user_id=$1",[ids[1]]);
     const second=(await call(ids[1],'state')).pending;
@@ -81,10 +83,10 @@ test('delayed feedback awards one point, keeps notes private, and scopes aggrega
     assert.equal((await call(ids[1],'answer',{id:second.id,worthIt:false})).added,true);
     assert.deepEqual(await counts(ids[0]),[]);
     assert.equal((await call(ids[1],'share-note',{id:second.id,note:'The pacing dragged for me'})).ok,true);
-    assert.deepEqual(await notes(ids[0]),[
+    assert.deepEqual((await notes(ids[0])).filter(note=>!note.mine),[
       {category:'movies',item_key:item.key,worth_it:false,text:'The pacing dragged for me',mine:false}
     ]);
-    assert.equal((await db.query('select sum(points)::int as points from public.reputation_events')).rows[0].points,2);
+    assert.equal((await db.query('select sum(points)::int as points from public.reputation_events')).rows[0].points,4);
     await db.exec('set role authenticated');
     await assert.rejects(()=>db.query('select note from public.loop_worth_it_feedback'),/permission denied/);
     await assert.rejects(()=>db.query("select public.loop_worth_it_action($1,'state','{}')",[ids[0]]),/permission denied/);

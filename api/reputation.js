@@ -35,7 +35,7 @@ async function serviceRequest(path, options = {}) {
     ...options,
     headers: {
       apikey: key,
-      Authorization: 'Bearer ' + key,
+      ...(key.startsWith('sb_secret_')?{}:{Authorization:'Bearer '+key}),
       'Content-Type': 'application/json',
       ...(options.headers || {})
     }
@@ -199,8 +199,8 @@ module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
 
   try {
-    const auth = clean(req.headers.authorization, 500);
-    const token = auth.toLowerCase().startsWith('bearer ') ? auth.slice(7).trim() : '';
+    const auth=req.headers.authorization||'';
+    const token=/^Bearer \S{1,8192}$/i.test(auth)?auth.slice(7):'';
     const user = await verifyUser(token);
     if (!user) return res.status(401).json({ ok: false, error: 'Sign in to use Loop Reputation.' });
 

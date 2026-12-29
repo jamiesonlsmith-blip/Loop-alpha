@@ -24,7 +24,10 @@ async function exercise(eventType, sourceKey, state = {}) {
     const u = new URL(url);
     const method = opts.method || 'GET';
     calls.push([u.pathname, method]);
-    if (u.pathname === '/auth/v1/user') return fakeResponse({ id: member });
+    if (u.pathname === '/auth/v1/user') {
+      assert.equal(opts.headers.Authorization,'Bearer '+(state.token||'test-token'));
+      return fakeResponse({id:member});
+    }
     if (u.pathname === '/rest/v1/community_posts') {
       const id = u.searchParams.get('id')?.slice(3);
       return fakeResponse(id === post && u.searchParams.get('user_id') !== 'eq.' + other
@@ -41,7 +44,7 @@ async function exercise(eventType, sourceKey, state = {}) {
   };
   const res = { code: 200, setHeader() {}, status(code) { this.code = code; return this; },
     json(body) { this.body = body; return this; } };
-  await handler({ method: 'POST', headers: { authorization: 'Bearer test-token' },
+  await handler({ method: 'POST', headers: { authorization: 'Bearer '+(state.token||'test-token') },
     body: { eventType, sourceKey, category: 'forged-category' } }, res);
   return { res, calls };
 }
@@ -60,6 +63,14 @@ test('verified recommendation is accepted and category comes from server', async
   assert.equal(res.code, 200);
   assert.equal(res.body.added, true);
   assert.ok(calls.some(([path,method]) => path.endsWith('/reputation_events') && method === 'POST'));
+});
+test('a full-length auth token reaches the identity provider intact',async()=>{
+  const {res}=await exercise('recommendation',post,{token:'eyJ.'+'a'.repeat(1100)+'.signature'});
+  assert.equal(res.code,200);
+});
+test('feedback trust points cannot be submitted directly',async()=>{
+  const {res}=await exercise('interaction','worth-it-review:'+post);
+  assert.equal(res.code,422);
 });
 test('same post cannot be claimed as both recommendation and regular post', async () => {
   const { res } = await exercise('community_post', post);
