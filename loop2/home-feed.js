@@ -36,6 +36,15 @@
   }
   function catalogCards(catalog,categories,guide,prefs,tastes,starter=false){
     return categories.flatMap(category=>{
+      const Watch=root.LoopWatchPicks;
+      if(category==='movies'&&Watch&&root.LoopWatchCatalog){
+        const watchPrefs=starter?new Set():Watch.tasteTags({tastes},prefs);
+        return Watch.rank(root.LoopWatchCatalog.titles,'',watchPrefs,8).map((item,index)=>({
+          category,kind:'catalog',title:item.title,detail:item.reason,meta:item.provider+' · US',
+          source:starter?'Starter pick':item.match===null?'From Movies & TV':Watch.matchLabel(item),
+          key:root.LoopAttribution?.catalogKey(category,item.title),movie:item,score:20+(item.match||0)/7-index/100
+        }));
+      }
       const selected=prefs?.categories?.[category]||[];
       const options=(guide.OPTIONS[category]||[]).filter(([id])=>selected.includes(id));
       return (catalog[category]||[]).map((item,index)=>{
@@ -58,7 +67,8 @@
       const sameArea=localPosts.has(post.category)&&normalized(area)&&normalized(area)===normalized(post.area);
       const age=Math.max(0,(Date.now()-Date.parse(post.created_at))/86400000)||0;
       return {category:post.category,kind:'community',title:text,detail:text,
-        post,key:root.LoopAttribution?.validKey(post.recommendation_key)?post.recommendation_key:'',source:clean(post.author_name)?'Shared by '+clean(post.author_name):'Shared in Community',
+        post,key:root.LoopAttribution?.validKey(post.recommendation_key)?post.recommendation_key:'',
+        movie:post.category==='movies'&&post.recommendation_key?root.LoopWatchCatalog?.titles.find(item=>root.LoopAttribution?.catalogKey('movies',item.title)===post.recommendation_key):null,source:clean(post.author_name)?'Shared by '+clean(post.author_name):'Shared in Community',
         score:40+hits*9+(sameArea?6:0)+Math.max(0,6-age/5)};
     });
   }
@@ -107,7 +117,16 @@
         buttons.append(recommend);
       });
     }
-    dialog.append(el('span','loop-tonight-kicker',labels[item.category]),head,byline,el('p','',item.detail),buttons);
+    dialog.append(el('span','loop-tonight-kicker',labels[item.category]),head);
+    if(item.movie&&root.LoopWatchPicks){
+      dialog.append(root.LoopWatchPicks.artNode(item.movie));
+      const where=el('div','loop-watch-where');
+      where.append(el('span','','Where to watch · US'));
+      const link=root.LoopWatchPicks.watchLink(item.movie);
+      if(link)where.append(link);
+      dialog.append(where);
+    }
+    dialog.append(byline,el('p','',item.detail),buttons);
     dialog.addEventListener('close',()=>dialog.remove(),{once:true});
     doc.body.append(dialog);dialog.showModal();
   }
@@ -123,7 +142,7 @@
       if(item.post){
         const byline=el('span','loop-source');root.LoopAttribution?.setAttribution(byline,item.post);copy.append(byline);
       }
-      button.append(icon,copy,el('span','loop-tonight-chevron','›'));
+      button.append(item.movie&&root.LoopWatchPicks?root.LoopWatchPicks.artNode(item.movie,'loop-tonight-watch-art'):icon,copy,el('span','loop-tonight-chevron','›'));
       button.addEventListener('click',()=>showDetail(item));li.append(button);section.append(li);
     }
     status.textContent=message;actions.replaceChildren();

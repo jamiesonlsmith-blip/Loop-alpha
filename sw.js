@@ -1,5 +1,5 @@
 // Loop PWA background app-shell management. Do not delete browser storage.
-const CACHE_NAME = 'loop-alpha-v34';
+const CACHE_NAME = 'loop-alpha-v35';
 const APP_SHELL = [
   '/',
   '/index.html',
@@ -8,6 +8,9 @@ const APP_SHELL = [
   '/loop2/discovery-ui.js',
   '/loop2/home-feed.js',
   '/loop2/attribution.js',
+  '/loop2/watch-catalog.js',
+  '/loop2/watch-picks.js',
+  '/loop2/watch-picks.css',
   '/loop2/home-feed.css',
   '/community/communities-v1.css',
   '/community/communities-v1.js',

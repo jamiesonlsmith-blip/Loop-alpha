@@ -11,7 +11,7 @@
   const baseSaveGuideSettings=window.saveGuideSettings;
   const baseRankPlaces=guide.rankPlaces;
   let navigationToken=0,autoContext=null;
-  window.Loop2Discovery={isAuto:()=>Boolean(autoContext),refreshTiles:()=>renderHomeTiles()};
+  window.Loop2Discovery={isAuto:()=>Boolean(autoContext),isInitialPick:()=>Boolean(autoContext?.initial),refreshTiles:()=>renderHomeTiles()};
 
   // Private profile tastes are only used for the signed-in member. Guest never inherits them.
   window.guideSettings=function(){
@@ -63,8 +63,8 @@
   tastes.hidden=true;
   tastes.setAttribute('aria-label','Your saved category preferences');
   banner.after(tastes);
-  function runPersonalTaste(kind,query){
-    autoContext={category:kind,query};
+  function runPersonalTaste(kind,query,initial=false){
+    autoContext={category:kind,query,initial};
     $('q').value=query;
     if(typeof window.syncCategoryPromptState==='function')window.syncCategoryPromptState();
     tastes.querySelectorAll('button[data-loop-query]').forEach(button=>
@@ -110,7 +110,7 @@
     const tune=$('loop2DiscoveryCustomize');
     tune.textContent=member?'Tune my tastes':'Create a profile';
     tune.onclick=member?()=>window.openTasteStudio(kind):()=>window.startProfileSetup();
-    runPersonalTaste(kind,plan.query);
+    runPersonalTaste(kind,plan.query,true);
   }
   window.openCategory=function(kind){
     const token=++navigationToken;

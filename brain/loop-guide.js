@@ -47,7 +47,10 @@
       ['ac','AC / HVAC','hvac|air.conditioning'],['cleaning','Cleaning','cleaning'],
       ['handyman','Handyman','handyman']
     ],
-    movies:[['action','Action','action'],['comedy','Comedy','comedy'],['crime','Crime','crime'],['scifi','Sci-fi','sci.fi'],['horror','Horror','horror']],
+    movies:[['action','Action','action'],['comedy','Comedy','comedy|comedies'],['crime','Crime','crime'],['scifi','Sci-fi','sci.fi|science.fiction'],['horror','Horror','horror'],
+      ['mystery','Mystery','mystery|mysteries|whodunit'],['slow-burn','Slow burn','slow.burn'],['dark','Dark tone','dark|moody'],
+      ['thriller','Thriller','thrillers?|suspense'],['drama','Drama','drama'],['family','Family','family'],['animation','Animation','animated|animation'],
+      ['feel-good','Feel-good','feel.good|heartwarming'],['supernatural','Supernatural','supernatural|paranormal']],
     music:[['rnb','R&B','r&b|rnb'],['hiphop','Hip-hop','hip.hop|rap'],['jazz','Jazz','jazz'],['rock','Rock','rock'],['dance','Dance','dance|techno']]
   };
   const CHAINS = /\b(?:mcdonald'?s|wendy'?s|burger king|taco bell|kfc|subway|domino'?s|pizza hut|starbucks|dunkin'?|chick.fil.a|chipotle)\b/i;
