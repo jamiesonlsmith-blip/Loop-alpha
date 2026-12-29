@@ -19,31 +19,35 @@ function fakeResponse(data, code = 200) {
 }
 async function exercise(eventType, sourceKey, state = {}) {
   const calls = [];
+  const written=[];
   const owner = state.owner || member;
   globalThis.fetch = async (url, opts = {}) => {
     const u = new URL(url);
     const method = opts.method || 'GET';
     calls.push([u.pathname, method]);
-    if (u.pathname === '/auth/v1/user') return fakeResponse({ id: member });
+    if (u.pathname === '/auth/v1/user') {
+      assert.equal(opts.headers.Authorization,'Bearer '+(state.token||'test-token'));
+      return fakeResponse({id:member});
+    }
     if (u.pathname === '/rest/v1/community_posts') {
       const id = u.searchParams.get('id')?.slice(3);
       return fakeResponse(id === post && u.searchParams.get('user_id') !== 'eq.' + other
-        ? [{ topic: state.topic || 'Recommendation', category: 'restaurants' }] : []);
+        ? [{ topic: state.topic || 'Recommendation', category: 'restaurants', recommendation_key:state.key }] : []);
     }
     if (u.pathname === '/rest/v1/community_replies')
       return fakeResponse(state.replyAuthor === member ? [{ post_id: post }] : []);
     if (u.pathname === '/rest/v1/community_reactions')
       return fakeResponse(state.liked ? [{ post_id: post }] : []);
     if (u.pathname === '/rest/v1/reputation_events' && method === 'GET') return fakeResponse([]);
-    if (u.pathname === '/rest/v1/reputation_events' && method === 'POST') return fakeResponse([{ id: 'event' }]);
+    if (u.pathname === '/rest/v1/reputation_events' && method === 'POST') {written.push(JSON.parse(opts.body));return fakeResponse([{ id: 'event' }]);}
     if (u.pathname === '/rest/v1/profiles' && method === 'PATCH') return fakeResponse({});
     throw Error('Unexpected call ' + method + ' ' + u.pathname);
   };
   const res = { code: 200, setHeader() {}, status(code) { this.code = code; return this; },
     json(body) { this.body = body; return this; } };
-  await handler({ method: 'POST', headers: { authorization: 'Bearer test-token' },
+  await handler({ method: 'POST', headers: { authorization: 'Bearer '+(state.token||'test-token') },
     body: { eventType, sourceKey, category: 'forged-category' } }, res);
-  return { res, calls };
+  return { res, calls, written };
 }
 test('browser-only review never creates verified points', async () => {
   const { res, calls } = await exercise('review', 'experience-12345');
@@ -60,6 +64,25 @@ test('verified recommendation is accepted and category comes from server', async
   assert.equal(res.code, 200);
   assert.equal(res.body.added, true);
   assert.ok(calls.some(([path,method]) => path.endsWith('/reputation_events') && method === 'POST'));
+});
+test('a full-length auth token reaches the identity provider intact',async()=>{
+  const {res}=await exercise('recommendation',post,{token:'eyJ.'+'a'.repeat(1100)+'.signature'});
+  assert.equal(res.code,200);
+});
+test('feedback trust points cannot be submitted directly',async()=>{
+  const {res}=await exercise('interaction','worth-it-review:'+post);
+  assert.equal(res.code,422);
+});
+test('a firsthand Skip it post earns review credit once per author and exact pick',async()=>{
+  const state={topic:'Skip it',key:'place:node:123456'};
+  const a=await exercise('review',post,state);
+  const b=await exercise('review',post,state);
+  assert.equal(a.res.code,200);
+  assert.equal(a.written[0].source_key,b.written[0].source_key);
+  assert.match(a.written[0].source_key,/^skip-review:[a-f0-9]{64}$/);
+  assert.equal(a.written[0].points,6);
+  assert.equal((await exercise('community_post',post,state)).res.code,422);
+  assert.equal((await exercise('recommendation',post,state)).res.code,422);
 });
 test('same post cannot be claimed as both recommendation and regular post', async () => {
   const { res } = await exercise('community_post', post);

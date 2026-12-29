@@ -40,12 +40,12 @@
     }
     return picks;
   }
-  function catalogCards(catalog,categories,guide,prefs,tastes,starter=false,moviePosts=new Map()){
+  function catalogCards(catalog,categories,guide,prefs,tastes,starter=false,moviePosts=new Map(),allMovies=false){
     return categories.flatMap(category=>{
       const Watch=root.LoopWatchPicks;
       if(category==='movies'&&Watch&&root.LoopWatchCatalog){
         const watchPrefs=starter?new Set():Watch.tasteTags({tastes},prefs);
-        return Watch.rankPicks(root.LoopWatchCatalog.titles,'',watchPrefs,moviePosts,8).map((item,index)=>({
+        return Watch.rankPicks(root.LoopWatchCatalog.titles,'',watchPrefs,moviePosts,allMovies?root.LoopWatchCatalog.titles.length:8).map((item,index)=>({
           category,kind:'catalog',title:item.title,detail:item.reason,meta:item.provider+' · US',
           source:starter?'Starter catalog pick':item.match===null?'Catalog pick':Watch.matchLabel(item)+' · catalog pick',
           key:root.LoopAttribution?.catalogKey(category,item.title),movie:item,post:item.post,
@@ -58,7 +58,7 @@
         const tags=item.keywords||[];
         const selectedHits=options.filter(([,label,pattern])=>tags.some(tag=>matches(tag,label)||new RegExp('^(?:'+pattern+')$','i').test(tag))).length;
         const tasteHits=tags.filter(tag=>matches(tastes,tag)).length;
-        return {category,kind:'catalog',title:item.title,detail:item.reason,meta:item.meta,
+        return {category,kind:'catalog',title:item.title,detail:item.reason,meta:item.meta,tags,
           key:root.LoopAttribution?.catalogKey(category,item.title),source:starter?'Starter pick':selectedHits||tasteHits?'Matches your tastes':'From this category',
           score:20+selectedHits*8+tasteHits*4-index/100};
       });
@@ -79,6 +79,7 @@
         score:40+hits*9+(sameArea?6:0)+Math.max(0,6-age/5)};
     });
   }
+  root.LoopHomeRanking={pickTopFive};
   if(typeof module!=='undefined'&&module.exports)module.exports={activeCategories,pickTopFive,catalogCards,communityCards,placePlans};
   const doc=root.document,section=doc?.getElementById('loopTonightPicks');
   if(!section)return;
@@ -92,18 +93,52 @@
     return node;
   };
   let generation=0,activeKey='',lastRun=0,coords=null,locationPending=false,placeAbort=null;
+  const context=root.LoopContextModes,modeSlot=doc.getElementById('loopContextModes');
+  let mode='solo',modeOwner=null,frame=null;
+  function storage(){try{return root.localStorage;}catch{return null;}}
+  const syncModes=context&&modeSlot?context.mount(modeSlot,next=>{
+    mode=next;context.save(storage(),modeOwner,next);syncModes(next);renderFrame();
+  }):null;
+  function rank(items,categories,selection=mode){
+    if(!context||selection==='solo')return pickTopFive(items,categories);
+    const candidates=items.map((item,index)=>({...item,contextIndex:index}));
+    return pickTopFive(context.apply(candidates,selection),categories).map(pick=>items[pick.contextIndex]);
+  }
+  function renderFrame(){
+    if(!frame)return;
+    const picks=rank(frame.items,frame.categories);
+    let message=frame.message;
+    if(!message){
+      message=!picks.length&&mode!=='solo'
+        ? (frame.opts.location?'No picks for this mode yet. Add your location to look nearby.':'No picks for this mode yet. Try another mode.')
+        : !picks.length ? (frame.opts.location?'Add your location to see nearby picks from these categories.':'No picks from these categories yet.')
+        : picks.length<maxPicks?(frame.opts.location?'Use your location to add nearby picks.':'More picks will appear as recommendations become available.'):'';
+    }
+    draw(picks,message,frame.opts);
+  }
+  function showFrame(items,categories,message='',opts={}){
+    frame={items,categories,message,opts};renderFrame();
+  }
   function authUser(){return typeof currentAuthUser==='undefined'?null:currentAuthUser;}
   function authClient(){return typeof loopAuthClient==='undefined'?null:loopAuthClient;}
   function contentCatalog(){return typeof contentRecommendations==='undefined'?{}:contentRecommendations;}
   function action(label,callback){
     const node=el('button','loop-tonight-action',label);node.type='button';node.addEventListener('click',callback);actions.append(node);
   }
+  function shareItem(item,source){
+    const S=root.LoopSharePicks;
+    const metadata=S.sourceData(source);
+    return {title:item.kind==='community'?S.postTitle(item.post):item.title,
+      category:item.category,member:!!item.post||metadata.member,
+      match:item.movie?.match??metadata.match,
+      matchKind:item.movie?.match!=null?item.movie.matchKind?.split(' ')[0].toLowerCase():'peer'};
+  }
   function showDetail(item){
     if(item.kind==='place'&&typeof root.openSearchPlace==='function'){
       const place=item.place;
       root.openSearchPlace({dataset:{name:item.title,category:labels[item.category],
         sourceKey:item.key,sourceCategory:item.category,placeId:clean(place.place_id||place.osm_id||item.title).replace(/[^a-zA-Z0-9_-]+/g,'-'),
-        guideSourceId:clean(place.place_id),address:item.detail,photo:place.loop_user_photo_url||place.loop_photo_url||'',
+        guideSourceId:clean(place.place_id),address:item.detail,distanceLabel:item.distance?.text||'',photo:place.loop_user_photo_url||place.loop_photo_url||'',
         photoSource:place.loop_photo_source_url||'',photoGallery:place.loop_photo_gallery_url||'',matchNote:place.loop_match_note||''}});
       return;
     }
@@ -114,7 +149,7 @@
     open.type='button';open.onclick=()=>{dialog.close();if(item.kind==='community')root.showCommunity?.();else root.openCategory?.(item.category);};
     const buttons=el('div','loop-tonight-actions');buttons.append(close,open);
     const A=root.LoopAttribution,byline=el('span','loop-source');
-    A?.setAttribution(byline,item.post,item.kind==='catalog'?'Loop pick · no member recommendation yet':'');
+    A?.setAttribution(byline,item.post);
     if(!A)byline.hidden=true;
     if(item.key&&!item.post&&root.isProfileMode?.()){
       A?.isEnabled().then(enabled=>{
@@ -133,7 +168,11 @@
       if(link)where.append(link);
       dialog.append(where);
     }
-    dialog.append(byline,el('p','',item.detail),buttons);
+    if(root.LoopSharePicks)buttons.append(root.LoopSharePicks.cardButton(()=>shareItem(item,byline)));
+    dialog.append(byline,el('p','',item.detail));
+    const caution=el('span');root.LoopSkip?.renderReason(caution,item.skip);if(item.skip)dialog.append(caution);
+    dialog.append(buttons);
+    if(item.key)root.LoopSkip?.addButton(open,{key:item.key,category:item.category,title:item.title,before:()=>dialog.close()});
     dialog.addEventListener('close',()=>dialog.remove(),{once:true});
     doc.body.append(dialog);dialog.showModal();
   }
@@ -145,12 +184,17 @@
       icon.innerHTML=root.loopCategoryIconSvg?.(item.category)||'';
       const copy=el('span','loop-tonight-card-copy');
       copy.append(el('span','loop-tonight-category',labels[item.category]),el('strong','loop-tonight-name',item.title),
-        el('small','loop-tonight-source',(item.post?item.meta:item.source+(item.meta?' · '+item.meta:''))||''));
-      if(item.post){
-        const byline=el('span','loop-source');root.LoopAttribution?.setAttribution(byline,item.post);copy.append(byline);
-      }
+        el('small','loop-tonight-source',(item.post&&!item.distance?item.meta:item.source+(item.meta?' · '+item.meta:''))||''));
+      if(item.distance?.text)copy.append(el('small','loop-distance-label',item.distance.text));
+      const byline=el('span','loop-source');root.LoopAttribution?.setAttribution(byline,item.post);copy.append(byline);
+      if(item.skip){const caution=el('span');root.LoopSkip?.renderReason(caution,item.skip);copy.append(caution);}
       button.append(item.movie&&root.LoopWatchPicks?root.LoopWatchPicks.artNode(item.movie,'loop-tonight-watch-art'):icon,copy,el('span','loop-tonight-chevron','›'));
-      button.addEventListener('click',()=>showDetail(item));li.append(button);section.append(li);
+      button.addEventListener('click',()=>showDetail(item));li.append(button);
+      if(root.LoopSharePicks){
+        li.classList.add('loop-share-row');
+        li.append(root.LoopSharePicks.cardButton(()=>shareItem(item,copy.querySelector('.loop-source'))));
+      }
+      section.append(li);
     }
     status.textContent=message;actions.replaceChildren();
     if(opts.location)action(locationPending?'Finding your location…':'Use my location',()=>locate(true));
@@ -161,9 +205,10 @@
   function locate(interactive){
     if(!root.navigator.geolocation||locationPending)return;
     locationPending=true;
+    const viewer=authUser()?.id||'';
     root.navigator.geolocation.getCurrentPosition(position=>{
       locationPending=false;
-      if(!root.isProfileMode?.())return;
+      if(!root.isProfileMode?.()||(authUser()?.id||'')!==viewer)return;
       coords={lat:position.coords.latitude,lon:position.coords.longitude};
       refresh(true);
     },()=>{
@@ -183,12 +228,15 @@
     if(!response.ok)throw new Error('Nearby picks unavailable');
     const payload=await response.json();
     const direct=(Array.isArray(payload.items)?payload.items:[]).filter(p=>p.loop_match_type==='direct');
-    return guide.rankPlaces(direct,prefs,category,plan.query,{},{}).slice(0,5).map((place,index)=>({
-      category,kind:'place',place,key:root.LoopAttribution?.placeKey(place),title:clean(place.loop_name||place.name),
-      source:plan.personalized&&place.loop_guide_matched?'Near you · matches your tastes':'Near you',
-      detail:clean(place.loop_full_address||place.display_name||place.loop_short_address),
-      meta:clean(place.loop_short_address),score:26+(place.loop_guide_matched?5:0)-index/10
-    }));
+    return guide.rankPlaces(direct,prefs,category,plan.query,{},{}).slice(0,20).map((place,index)=>{
+      const distance=root.LoopLocalDistance?.place(place,'device');
+      return {
+        category,kind:'place',place,distance,key:root.LoopAttribution?.placeKey(place),title:clean(place.loop_name||place.name),
+        source:distance?.near?'Near you':plan.personalized&&place.loop_guide_matched?'Matches your tastes':'Local listing',
+        detail:clean(place.loop_full_address||place.display_name||place.loop_short_address),
+        meta:clean(place.loop_short_address),score:26+(place.loop_guide_matched?5:0)-index/10
+      };
+    });
   }
   function timed(promise,ms){
     let timer;
@@ -198,6 +246,10 @@
   async function refresh(force=false){
     const member=Boolean(root.isProfileMode?.()),profile=member?(root.getProfile?.()||{}):{};
     const prefs=member?(root.guideSettings?.()||{}):{},user=member?authUser():null,client=authClient();
+    const owner=keyUser(member,user);
+    if(modeOwner!==owner){
+      modeOwner=owner;mode=context?.load(storage(),owner)||'solo';syncModes?.(mode);
+    }
     const key=JSON.stringify([member,user?.id||'',profile.tastes||'',profile.location||'',profile.loopRadiusMiles||'',prefs]);
     if(!force&&key===activeKey&&Date.now()-lastRun<180000)return;
     if(activeKey&&JSON.parse(activeKey)[1]!==keyUser(member,user))coords=null;
@@ -209,12 +261,12 @@
     const signal=placeAbort.signal;
     const starter=['movies','music'];
     if(!member){
-      draw(pickTopFive(catalogCards(contentCatalog(),starter,guide,{},'',true),starter),
+      showFrame(catalogCards(contentCatalog(),starter,guide,{},'',true,new Map(),true),starter,
         'Starter picks. Sign in to see recommendations from your own Loop.');
       return;
     }
     let joined=[],failed=false;
-    draw([], 'Finding picks for your Loop…');
+    showFrame([],[],'Finding picks for your Loop…');
     if(user&&client){
       try{joined=(await timed(readRows(client.from('community_memberships').select('category').eq('user_id',user.id)),4500)).map(x=>x.category);}
       catch{failed=true;}
@@ -222,12 +274,13 @@
     if(token!==generation)return;
     const categories=activeCategories(joined,prefs);
     const useStarter=!categories.length,eligible=useStarter?starter:categories;
-    let catalog=catalogCards(contentCatalog(),eligible,guide,prefs,profile.tastes,useStarter);
+    let catalog=catalogCards(contentCatalog(),eligible,guide,prefs,profile.tastes,useStarter,new Map(),true);
     const local=eligible.filter(category=>nearby.has(category));
     const canLocate=Boolean(local.length&&!coords&&root.navigator.geolocation);
     const opts={location:canLocate,communities:Boolean(user&&!joined.length),tastes:useStarter};
-    const initial=pickTopFive(catalog,eligible);
-    if((user&&client&&joined.length)||(coords&&local.length))draw(initial,'Finding more picks…',opts);
+    const skipReady=user&&root.LoopSkip?await timed(root.LoopSkip.isEnabled(),2000).catch(()=>false):false;
+    if(token!==generation)return;
+    if(!skipReady)showFrame(catalog,eligible,'Finding more picks…',opts);
     const pending=[];
     const watch=root.LoopWatchPicks;
     const movieCommunity=user&&eligible.includes('movies')&&watch&&root.LoopWatchCatalog
@@ -252,23 +305,33 @@
     }
     const [settled,moviePosts]=await Promise.all([Promise.allSettled(pending),movieCommunity]);
     if(token!==generation)return;
-    if(moviePosts.size)catalog=catalogCards(contentCatalog(),eligible,guide,prefs,profile.tastes,useStarter,moviePosts);
-    const picks=pickTopFive(catalog.concat(...settled.filter(x=>x.status==='fulfilled').map(x=>x.value)),eligible);
+    if(moviePosts.size)catalog=catalogCards(contentCatalog(),eligible,guide,prefs,profile.tastes,useStarter,moviePosts,true);
+    const candidates=catalog.concat(...settled.filter(x=>x.status==='fulfilled').map(x=>x.value));
+    const skip=root.LoopSkip;
+    const cautions=skipReady?await timed(skip.evidence(candidates),4500).catch(()=>new Map()):new Map();
+    if(token!==generation)return;
+    const items=skipReady?skip.applyRanking(candidates,cautions):candidates;
+    failed=failed||settled.some(x=>x.status==='rejected');
+    const message=failed?'Some picks couldn’t load.':useStarter?'Starter picks while your Loop gets to know you.':'';
+    showFrame(items,eligible,message,{...opts,retry:failed});
     const A=root.LoopAttribution;
     if(A&&user){
+      const picks=[...new Set(Object.keys(context?.modes||{solo:1}).flatMap(selection=>rank(items,eligible,selection)))];
       try{
-        const exact=await timed(A.postsFor(picks.filter(item=>!item.movie).map(item=>item.key)),3200);
-        for(const item of picks)if(!item.post&&item.key&&exact.has(item.key))item.post=exact.get(item.key);
+        const byCategory=new Map();
+        for(const pick of picks)if(!pick.post&&!pick.movie&&pick.key){
+          if(!byCategory.has(pick.category))byCategory.set(pick.category,[]);
+          byCategory.get(pick.category).push(pick);
+        }
+        await timed(Promise.all([...byCategory].map(async ([category,rows])=>{
+          const exact=await A.postsFor(rows.map(row=>row.key),{category});
+          for(const row of rows)if(exact.has(row.key))row.post=exact.get(row.key);
+        })),3200);
       }catch{}
       try{await timed(A.loadPeople(picks.map(item=>item.post).filter(Boolean)),2300);}catch{}
       if(token!==generation)return;
     }
-    failed=failed||settled.some(x=>x.status==='rejected');
-    const message=failed?'Some picks couldn’t load.':
-      useStarter?'Starter picks while your Loop gets to know you.':
-      !picks.length?(canLocate?'Add your location to see nearby picks from these categories.':'No picks from these categories yet.'):
-      picks.length<maxPicks?(canLocate?'Use your location to add nearby picks.':'More picks will appear as recommendations become available.'):'';
-    draw(picks,message,{...opts,retry:failed});
+    renderFrame();
   }
   function keyUser(member,user){return member?(user?.id||''):'';}
   const apply=root.applyAccountState,save=root.saveGuideSettings;

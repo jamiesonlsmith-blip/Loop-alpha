@@ -130,5 +130,5 @@ test('category-first Loop 2.0 shows recommendations before map and ignores stale
   const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
   assert.ok(html.indexOf('id="results" class="cards category-results"')<html.indexOf('id="loopMapShell"'));
   assert.match(html,/selectedMapCenter&&!window\.Loop2Discovery\?\.isAuto\(\)/);
-  assert.match(html,/areaLabel:\(selectedMapCenter&&!window\.Loop2Discovery\?\.isAuto\(\)\)/);
+  assert.match(html,/areaLabel:origin==='map'\?'selected map area':'your current location'/);
 });

@@ -156,11 +156,15 @@
       where.append(whereLabel);const provider=watchLink(item);if(provider)where.append(provider);
       const source=doc.createElement('span');source.className='loop-source';
       source.dataset.loopSourceKey=keyFor(item.title);
-      root.LoopAttribution?.setAttribution(source,item.post,'Catalog pick · no matching member recommendation shown');
+      source.dataset.loopSourceCategory='movies';
+      root.LoopAttribution?.setAttribution(source,item.post);
       const button=doc.createElement('button');button.className='secondary loop-recommend-button';button.type='button';
       button.hidden=true;button.style.display='none';button.textContent='Recommend this';
       button.dataset.loopRecommendKey=source.dataset.loopSourceKey;button.dataset.loopRecommendCategory='movies';button.dataset.loopRecommendTitle=item.title;
       body.append(type,heading,match,tags,desc,where,source,button);
+      const S=root.LoopSharePicks;
+      if(S)body.append(S.cardButton(()=>({title:item.title,category:'movies',member:!!item.post,
+        match:item.match,matchKind:item.matchKind?.split(' ')[0].toLowerCase()})));
       const artwork=artNode(item);
       if(index===0){const img=artwork.querySelector('img');if(img){img.loading='eager';img.fetchPriority='high';}}
       card.append(artwork,body);container.append(card);

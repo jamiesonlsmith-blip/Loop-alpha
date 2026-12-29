@@ -450,6 +450,13 @@ function viewboxForRadius(lat, lon, radiusMiles) {
   return [lon - lonDelta, lat + latDelta, lon + lonDelta, lat - latDelta].join(',');
 }
 
+function coordinate(value,limit) {
+  if ((typeof value !== 'number' && typeof value !== 'string') ||
+      (typeof value === 'string' && !value.trim())) return NaN;
+  const number = Number(value);
+  return Number.isFinite(number) && Math.abs(number) <= limit ? number : NaN;
+}
+
 function milesBetween(lat1, lon1, lat2, lon2) {
   const toRad = value => value * Math.PI / 180;
   const r = 3958.8;
@@ -457,7 +464,7 @@ function milesBetween(lat1, lon1, lat2, lon2) {
   const dLon = toRad(lon2 - lon1);
   const a = Math.sin(dLat / 2) ** 2 +
     Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
-  return 2 * r * Math.asin(Math.sqrt(a));
+  return 2 * r * Math.asin(Math.sqrt(Math.max(0,Math.min(1,a))));
 }
 
 function firstAddressValue(address = {}, keys = []) {
@@ -940,8 +947,8 @@ function resultKey(item = {}) {
 }
 
 function enrichItem(item, query, category, lat, lon, matchType, matchNote = '') {
-  const itemLat = Number(item.lat);
-  const itemLon = Number(item.lon);
+  const itemLat = coordinate(item.lat,90);
+  const itemLon = coordinate(item.lon,180);
   const distanceMiles = milesBetween(lat, lon, itemLat, itemLon);
   const cityLevelLocation = item.loop_geo_precision === 'city';
   const loopName = placeNameFor(item);
@@ -961,7 +968,7 @@ function enrichItem(item, query, category, lat, lon, matchType, matchNote = '') 
     loop_category_icon: loopCategory.icon,
     loop_match_type: matchType,
     loop_match_note: matchNote,
-    loop_distance_miles: cityLevelLocation ? null : Math.round(distanceMiles * 10) / 10,
+    loop_distance_miles: cityLevelLocation || !Number.isFinite(distanceMiles) ? null : Math.round(distanceMiles * 10) / 10,
     loop_relevance: relevanceScore(item, query, matchType)
   };
 }
@@ -975,8 +982,8 @@ export default async function handler(req, res) {
   const category = normalize(req.query.category);
   const query = normalize(req.query.q);
   const intent = searchIntent(query, category);
-  const lat = Number(req.query.lat);
-  const lon = Number(req.query.lon);
+  const lat = coordinate(req.query.lat,90);
+  const lon = coordinate(req.query.lon,180);
   const scopeKey = SEARCH_SCOPES[req.query.scope] ? req.query.scope : 'local';
   const scope = SEARCH_SCOPES[scopeKey];
   const baseRadiusMiles = clampBaseRadius(req.query.baseRadius);
@@ -1001,7 +1008,7 @@ export default async function handler(req, res) {
     let overtureIndexUsed = false;
     let overtureResults = 0;
     const addMatchedItem = item => {
-      const itemLat = Number(item.lat), itemLon = Number(item.lon);
+      const itemLat = coordinate(item.lat,90), itemLon = coordinate(item.lon,180);
       if (!Number.isFinite(itemLat) || !Number.isFinite(itemLon)) return;
       const uncertainty = item.loop_geo_precision === 'city' ? Number(item.loop_uncertainty_miles) || 0 : 0;
       if (milesBetween(lat, lon, itemLat, itemLon) + uncertainty > radiusMiles) return;
@@ -1127,8 +1134,8 @@ export default async function handler(req, res) {
         matchedQueries.push(candidate);
 
         for (const item of found) {
-          const itemLat = Number(item.lat);
-          const itemLon = Number(item.lon);
+          const itemLat = coordinate(item.lat,90);
+          const itemLon = coordinate(item.lon,180);
           if (!Number.isFinite(itemLat) || !Number.isFinite(itemLon)) continue;
 
           const distanceMiles = milesBetween(lat, lon, itemLat, itemLon);
@@ -1149,7 +1156,7 @@ export default async function handler(req, res) {
     merged.sort((a, b) => {
       if (a.loop_match_type !== b.loop_match_type) return a.loop_match_type === 'direct' ? -1 : 1;
       if (b.loop_relevance !== a.loop_relevance) return b.loop_relevance - a.loop_relevance;
-      return a.loop_distance_miles - b.loop_distance_miles;
+      return (a.loop_distance_miles ?? Infinity) - (b.loop_distance_miles ?? Infinity);
     });
 
     const withPhotos = await addPhotos(merged.slice(0, 15));
@@ -1195,4 +1202,4 @@ export default async function handler(req, res) {
 }
 
 // Small, side-effect-free exports for search-intent regression tests.
-export { searchIntent, cuisineMatchType, nightlifeMatchType, overpassItem, overtureItem, overtureTerms, resultKey };
+export { coordinate, milesBetween, searchIntent, cuisineMatchType, nightlifeMatchType, overpassItem, overtureItem, overtureTerms, resultKey };
