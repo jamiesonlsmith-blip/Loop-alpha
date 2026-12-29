@@ -545,9 +545,16 @@
 <p id="profileDetails">Set up your Loop profile</p>
 <span id="profileBadge" class="badge">New Explorer</span>
 </div>
-<button class="score-ring" onclick="document.getElementById('scoreInfo').showModal()" aria-label="Open reputation details">
-<span class="score-value"><span id="reputationValue">0</span><small>Reputation</small></span>
+<button id="reputationScoreRing" class="score-ring" onclick="document.getElementById('scoreInfo').showModal()" aria-label="Open reputation details" hidden>
+<span class="score-value"><span id="reputationValue"></span><small>Reputation</small></span>
 </button>
+<section id="reputationStarter" class="loop-rep-starter" aria-labelledby="reputationStarterTitle">
+<span class="loop-rep-kicker">Next level</span>
+<h2 id="reputationStarterTitle">Contributor</h2>
+<div id="reputationStarterMeter" class="loop-rep-starter-track" role="progressbar" aria-label="Progress toward Contributor" aria-valuemin="0" aria-valuemax="20" aria-valuenow="0"><span id="reputationStarterFill"></span></div>
+<p id="reputationStarterCopy">20 trust points to Contributor</p>
+<button type="button" class="loop-rep-starter-action" onclick="showCommunity()">Explore Community <span aria-hidden="true">›</span></button>
+</section>
 </div>
 <div class="profile-grid">
 <section class="panel">
@@ -576,18 +583,18 @@
 </div>
 </section>
 <section class="panel reputation-panel">
-<div class="triple-r-head"><div><h2>The Triple R</h2><p class="panel-note">Review. Recommend. Build Reputation. Useful participation grows your trust score, and trusted voices get more weight when Loop ranks community recommendations.</p></div><span class="triple-r-score"><span id="reputationInline">0.0</span> / 10</span></div>
+<div class="triple-r-head"><div><h2>The Triple R</h2><p class="panel-note">Review. Recommend. Build Reputation. Useful participation grows your trust score, and trusted voices get more weight when Loop ranks community recommendations.</p></div><span id="reputationInlineBadge" class="triple-r-score" hidden><span id="reputationInline"></span> / 10</span></div>
 <div class="triple-r-grid">
 <div class="triple-r-card"><span class="triple-r-letter">R</span><b>Review</b><small>Share specific firsthand experiences about places, services, products and entertainment.</small></div>
 <div class="triple-r-card"><span class="triple-r-letter">R</span><b>Recommend</b><small>Tell your Loop what is worth trying and help other people make a decision.</small></div>
 <div class="triple-r-card"><span class="triple-r-letter">R</span><b>Reputation</b><small>Earn trust from consistent contributions and useful interactions. Relevance and recency still come first.</small></div>
 </div>
 <div class="reputation-progress">
-<div class="reputation-progress-head"><b id="reputationLevel">New Explorer</b><span id="reputationProgressCopy">0 / 100 trust points</span></div>
-<div class="reputation-track" aria-label="Reputation progress"><span id="reputationProgressBar"></span></div>
-<div id="reputationStars" class="reputation-stars" aria-label="0 of 5 reputation stars">☆☆☆☆☆</div>
-<small id="reputationNext" class="reputation-next">Share a firsthand review or useful recommendation to start building reputation.</small>
-<div class="reputation-counts"><span id="reputationReviews">0 reviews</span><span id="reputationRecommendations">0 recommendations</span><span id="reputationInteractions">0 interactions</span></div>
+<div class="reputation-progress-head"><b id="reputationLevel">Next level: Contributor</b><span id="reputationProgressCopy">20 trust points to Contributor</span></div>
+<div id="reputationProgressMeter" class="reputation-track" role="progressbar" aria-label="Reputation progress" aria-valuemin="0" aria-valuemax="20" aria-valuenow="0"><span id="reputationProgressBar"></span></div>
+<div id="reputationStars" class="reputation-stars" hidden></div>
+<small id="reputationNext" class="reputation-next">Share a useful recommendation in a community you’ve joined to get started.</small>
+<div id="reputationCounts" class="reputation-counts" hidden><span id="reputationReviews">0 reviews</span><span id="reputationRecommendations">0 recommendations</span><span id="reputationInteractions">0 interactions</span></div>
 </div>
 </section>
 <section class="panel activity">
@@ -1147,6 +1154,7 @@
 </dialog>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script src="/brain/loop-guide.js"></script>
+<script src="/social/reputation-progress.js"></script>
 <script>
     const drawer=document.getElementById('drawer'),scrim=document.getElementById('scrim'),loopWallpaper=document.getElementById('loopWallpaper'),home=document.getElementById('home'),categoryPage=document.getElementById('categoryPage'),communityPage=document.getElementById('communityPage'),profile=document.getElementById('profile'),activityPage=document.getElementById('activityPage'),messengerPage=document.getElementById('messengerPage'),placePage=document.getElementById('placePage'),savedPage=document.getElementById('savedPage'),settingsPage=document.getElementById('settingsPage'),trustPage=document.getElementById('trustPage'),aboutPage=document.getElementById('aboutPage'),privacyPage=document.getElementById('privacyPage'),termsPage=document.getElementById('termsPage'),howLoopWorksPage=document.getElementById('howLoopWorksPage'),communityGuidelinesPage=document.getElementById('communityGuidelinesPage'),contactSupportPage=document.getElementById('contactSupportPage'),results=document.getElementById('results'),statusEl=document.getElementById('status'),q=document.getElementById('q');
     let deferredInstallPrompt=null;
@@ -1656,8 +1664,40 @@
     function showSaved(){if(!requireProfile('saved places'))return;closeMenu();hidePrimaryViews();savedPage.classList.add('active');setActiveNav('navExplore');renderSaved();scrollTo(0,0)}function renderSaved(){const ids=getSaved().filter(id=>places[id]),list=document.getElementById('savedList');list.innerHTML=ids.length?ids.map(id=>`<article class="saved-item"><div><h3>${esc(places[id].name)}</h3><span class="meta">${esc(places[id].category)} · Loop Rating ${esc(places[id].score)}</span></div><button class="edit" onclick="showPlace('${id}')">View</button></article>`).join(''):'<div class="saved-empty"><h2>No saved places yet</h2><p>Tap Save on a feed card or place profile to build your shortlist.</p><button class="primary" onclick="showHome()">Explore your Loop</button></div>'}
     function localInteractionCount(){let count=getCommunityLikes().length;for(let i=0;i<localStorage.length;i++)if(String(localStorage.key(i)||'').startsWith('loopReaction-'))count++;const replies=getCommunityReplies();for(const list of Object.values(replies))count+=Array.isArray(list)?list.length:0;return count}
     function localReputationSnapshot(){const reviews=readList('loopExperiences').length,posts=getCommunityPosts(),recommendations=posts.filter(p=>['Recommendation','Local find','Entertainment'].includes(p.topic)).length,communityPosts=Math.max(0,posts.length-recommendations),replies=Object.values(getCommunityReplies()).reduce((n,list)=>n+(Array.isArray(list)?list.length:0),0),interactions=getCommunityLikes().length+(()=>{let n=0;for(let i=0;i<localStorage.length;i++)if(String(localStorage.key(i)||'').startsWith('loopReaction-'))n++;return n})();const points=Math.min(100,reviews*6+recommendations*4+communityPosts*2+replies+interactions),score=Math.round(points)/10;return{score,points,breakdown:{review:reviews,recommendation:recommendations,community_post:communityPosts,reply:replies,interaction:interactions}}}
-    function reputationLevel(score){const s=Number(score)||0;if(s>=9.5)return'Loop Authority';if(s>=8)return'Loop Expert';if(s>=6)return'Trusted Voice';if(s>=4)return'Local Guide';if(s>=2)return'Contributor';return'New Explorer'}
-    function updateReputationUi(payload){const data=getProfile(),local=localReputationSnapshot(),serverBacked=Boolean(authBackendReady&&currentAuthUser),score=Math.max(0,Math.min(10,Number(payload?.score ?? (serverBacked?data.reputationScore:local.score) ?? 0)||0)),points=Math.max(0,Math.min(100,Number(payload?.points ?? Math.round(score*10))||0)),breakdown=payload?.breakdown||local.breakdown,level=reputationLevel(score),starCount=Math.max(0,Math.min(5,Math.round(score/2))),stars='★'.repeat(starCount)+'☆'.repeat(5-starCount);const set=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value};set('reputationValue',score.toFixed(1));set('reputationInline',score.toFixed(1));set('reputationLevel',level);set('reputationProgressCopy',Math.round(points)+' / 100 trust points');set('reputationStars',stars);set('profileBadge',level);set('reputationReviews',(Number(breakdown.review)||0)+' reviews');set('reputationRecommendations',(Number(breakdown.recommendation)||0)+' recommendations');set('reputationInteractions',((Number(breakdown.reply)||0)+(Number(breakdown.interaction)||0))+' interactions');const bar=document.getElementById('reputationProgressBar');if(bar)bar.style.width=Math.min(100,points)+'%';const starsEl=document.getElementById('reputationStars');if(starsEl)starsEl.setAttribute('aria-label',starCount+' of 5 reputation stars');const next=document.getElementById('reputationNext');if(next)next.textContent=score>=10?'Maximum Loop Reputation reached. Keep contributing useful, current information to maintain trust.':score>=8?'You are an established trusted voice. Category expertise will make this even more specific.':score>=4?'Keep adding firsthand reviews and recommendations to reach Trusted Voice status.':'Share firsthand reviews and useful recommendations to build reputation faster.';if(data.name){data.reputationScore=score;localStorage.setItem(PROFILE_KEY,JSON.stringify(data))}if(document.getElementById('drawerAccountMeta')&&isProfileMode())document.getElementById('drawerAccountMeta').textContent=level+(data.location?' · '+data.location:'')}
+    function reputationLevel(score){return window.LoopReputationProgress.fromScore(score).level}
+    function updateReputationUi(payload){
+      const data=getProfile(),serverBacked=Boolean(authBackendReady&&currentAuthUser);
+      const local=serverBacked?null:localReputationSnapshot();
+      const score=Math.max(0,Math.min(10,Number(payload?.score??(serverBacked?data.reputationScore:local.score)??0)||0));
+      const breakdown=payload?.breakdown||local?.breakdown;
+      const helper=window.LoopReputationProgress,model=helper.progress(payload?.points??Math.round(score*10));
+      const get=id=>document.getElementById(id);
+      const set=(id,value)=>{const node=get(id);if(node)node.textContent=value};
+      const hide=(id,value)=>{const node=get(id);if(node)node.hidden=value};
+      hide('reputationScoreRing',model.beginner);hide('reputationStarter',!model.beginner);
+      hide('reputationInlineBadge',model.beginner);
+      set('reputationValue',model.beginner?'':score.toFixed(1));set('reputationInline',model.beginner?'':score.toFixed(1));
+      set('profileBadge',model.level);
+      set('reputationStarterTitle',model.nextLevel||model.level);set('reputationStarterCopy',helper.progressCopy(model));
+      get('reputationStarterMeter')?.setAttribute('aria-label','Progress toward '+(model.nextLevel||model.level));
+      helper.updateMeter(get('reputationStarterMeter'),get('reputationStarterFill'),model);
+      set('reputationLevel',model.nextLevel?'Next level: '+model.nextLevel:model.level);
+      set('reputationProgressCopy',helper.progressCopy(model));
+      helper.updateMeter(get('reputationProgressMeter'),get('reputationProgressBar'),model);
+      const starCount=Math.max(0,Math.min(5,Math.round(score/2)));
+      hide('reputationStars',model.beginner);
+      set('reputationStars',model.beginner?'':'★'.repeat(starCount)+'☆'.repeat(5-starCount));
+      get('reputationStars')?.setAttribute('aria-label',starCount+' of 5 reputation stars');
+      set('reputationNext',model.nextLevel
+        ?(model.beginner?'Share a useful recommendation in a community you’ve joined to get started.':'Keep sharing useful recommendations and helpful replies.')
+        :'You’ve reached the top level. Keep sharing useful, current recommendations.');
+      hide('reputationCounts',!breakdown||model.total===0);
+      set('reputationReviews',(Number(breakdown?.review)||0)+' reviews');
+      set('reputationRecommendations',(Number(breakdown?.recommendation)||0)+' recommendations');
+      set('reputationInteractions',((Number(breakdown?.reply)||0)+(Number(breakdown?.interaction)||0))+' interactions');
+      if(data.name){data.reputationScore=score;localStorage.setItem(PROFILE_KEY,JSON.stringify(data))}
+      if(get('drawerAccountMeta')&&isProfileMode())get('drawerAccountMeta').textContent=model.level+(data.location?' · '+data.location:'');
+    }
     async function refreshReputation(){if(!(authBackendReady&&loopAuthClient&&currentAuthUser)){updateReputationUi();return}try{const {data}=await loopAuthClient.auth.getSession(),token=data?.session?.access_token;if(!token){updateReputationUi();return}const response=await fetch('/api/reputation',{headers:{Authorization:'Bearer '+token,Accept:'application/json'}}),payload=await response.json();if(response.ok)updateReputationUi(payload);else updateReputationUi()}catch{updateReputationUi()}}
     async function recordReputationEvent(eventType,sourceKey,category='general'){if(!(authBackendReady&&loopAuthClient&&currentAuthUser)){updateReputationUi();return}try{const {data}=await loopAuthClient.auth.getSession(),token=data?.session?.access_token;if(!token)return;const response=await fetch('/api/reputation',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({eventType,sourceKey,category})}),payload=await response.json();if(response.ok)updateReputationUi(payload)}catch{}}
     function react(button,id,type){if(!requireProfile('interact with recommendations'))return;const key='loopReaction-'+id,previous=localStorage.getItem(key);button.closest('.feedback-row').querySelectorAll('button').forEach(x=>x.classList.remove('selected'));if(previous===type){localStorage.removeItem(key);updateReputationUi();notify('Feedback removed');return}localStorage.setItem(key,type);button.classList.add('selected');recordReputationEvent('interaction','experience-reaction:'+id,'community');updateReputationUi();notify(type==='agree'?'Your agreement strengthens this experience':'Thanks—your Loop will learn from this')}
