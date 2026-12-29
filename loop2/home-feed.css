@@ -36,3 +36,28 @@
 .content-rec .loop-source-empty{font-weight:700}
 .loop-community-match{display:block;margin:3px 0}
 .loop-recommend-button{margin-top:10px}
+
+.loop-context{margin:0 0 12px}
+.loop-context:empty{display:none}
+.loop-context-buttons{display:flex;flex-wrap:wrap;gap:5px}
+.loop-context-buttons button{min-height:44px;border-radius:100px;padding:4px 10px;border:1px solid #acc8b5;background:#fff;color:#245137;font:inherit;font-size:.77rem;font-weight:800;cursor:pointer}
+.loop-context-buttons button[aria-pressed="true"]{background:#f9df8b;border-color:#ad8b37;color:#173d2a;box-shadow:inset 0 0 0 1px #ad8b37}
+.loop-context-buttons button:focus-visible{outline:3px solid #18774c;outline-offset:2px}
+.loop-context-hint{margin:5px 0 0;color:#41634e;font-size:.76rem;line-height:1.35}
+
+/* Recommender slot. Person-level taste fit is separate from the pick’s own score. */
+.loop-source{padding:6px 7px;gap:7px;border:1px solid #d4e6d7;border-radius:10px;background:#f1f8f0}
+.loop-source-pending{background:#f7faf6;border-color:#e1ebe1}
+.loop-source-pending .loop-source-avatar{background:#edf3eb}
+.loop-source-byline{display:grid;gap:3px;overflow:hidden}
+.loop-source-identity,.loop-source-facts{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 6px}
+.loop-source-label{font-size:.68rem;color:#3b5c47}
+.loop-source .loop-source-name{color:#133f2b;font-size:.82rem;font-weight:885}
+.loop-source-byline .loop-source-fact,.loop-community-match .loop-source-fact{padding:1px 5px;border-radius:8px;background:#e3f0e5;color:#21472e;font-size:.67rem;font-weight:700}
+.loop-source-byline .loop-source-rating,.loop-community-match .loop-source-rating{background:#faebaf;color:#4b3b0e}
+.loop-source .loop-source-empty{line-height:1.25;font-size:.68rem}
+
+/* Mileage remains visible at a glance, even when the address is long. */
+.loop-distance-label{display:block;width:max-content;max-width:100%;padding:2px 5px;border-radius:6px;background:#ecf5ed;color:#204e38;font-size:.72rem;font-weight:800;white-space:normal}
+.loop-detail-distance{display:inline-flex;margin:6px 0;padding:4px 9px;border-radius:8px;background:#edf7eb;color:#12432d;font-size:.82rem;font-weight:800}
+.loop-detail-distance[hidden]{display:none}

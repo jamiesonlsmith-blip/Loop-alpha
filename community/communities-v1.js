@@ -141,6 +141,13 @@
     }).join('');
     const note=document.getElementById('c1Note');
     note.textContent=state.tab==='Nearby'?'Nearby matches your profile’s general home area, not GPS distance.':state.tab==='Trending'?'Trending reflects recent helpful reactions and replies, not inflated sample counts.':'Recommendations are shared by actual Loop members. Helpfulness and relevance matter more than popularity.';
+    const S=window.LoopSharePicks;
+    if(S)[...box.querySelectorAll('.c1-post')].forEach((card,index)=>{
+      const post=posts[index];if(!['Recommendation','Local find'].includes(post.topic))return;
+      card.querySelector('.c1-post-actions')?.append(S.cardButton(()=>({
+        title:S.postTitle(post),category:post.category,...S.sourceData(card.querySelector('[data-loop-post-source]')),member:true
+      })));
+    });
     const viewer=user()?.id;
     window.LoopAttribution?.renderCommunityMetadata(box,posts);
     if(window.LoopProfiles?.enrichCommunity)window.LoopProfiles.enrichCommunity(posts,state.replies).then(()=>{

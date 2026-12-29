@@ -1,0 +1,20 @@
+.loop-share-button{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;gap:5px;width:max-content;max-width:100%;min-height:42px;padding:6px 11px;border:1px solid #9dbca8;border-radius:20px;background:#f2f8f2;color:#174c35;font:inherit;font-size:.78rem;font-weight:760;text-decoration:none;cursor:pointer}
+.loop-share-button:hover{background:#f9e6a3}
+.loop-share-button:focus-visible,.loop-share-dialog input:focus-visible,.loop-share-dialog textarea:focus-visible{outline:3px solid #18774c;outline-offset:2px}
+.loop-share-button[hidden],.loop-share-dialog [hidden]{display:none!important}
+.loop-tonight-picks li.loop-share-row{display:flex;gap:5px;align-items:stretch}
+.loop-share-row .loop-tonight-card{width:auto;flex:1;min-width:0}
+.loop-share-row .loop-share-button{align-self:center;padding-inline:8px}
+.loop-place-card-with-share{display:grid;gap:6px;align-content:start;min-width:0}
+.loop-place-card-with-share>.place-result-card{width:100%}
+.loop-share-dialog{box-sizing:border-box;width:min(94vw,495px);max-height:92dvh;border:1px solid #9dbca8;border-radius:22px;padding:17px;background:#f8fcf7;color:#123c29}
+.loop-share-dialog::backdrop{background:#10291fc4}
+.loop-share-dialog h2{margin:0 0 5px;font-size:1.33rem}
+.loop-share-dialog .loop-share-intro,.loop-share-dialog .loop-share-note{margin:0 0 9px;color:#41634e;font-size:.8rem}
+.loop-share-dialog canvas{display:block;width:100%;height:auto;max-height:43dvh;object-fit:contain;border-radius:10px;background:#0d3c2d}
+.loop-share-dialog label{display:block;font-size:.84rem;font-weight:750}
+.loop-share-dialog input,.loop-share-dialog textarea{width:100%;box-sizing:border-box;border:1px solid #a0bcaa;border-radius:10px;padding:7px;background:white;color:#173e2b;font:inherit;font-size:.82rem;margin:6px 0}
+.loop-share-dialog textarea{min-height:88px;resize:vertical}
+.loop-share-actions{display:flex;flex-wrap:wrap;gap:5px;margin:2px 0 5px}
+.loop-share-actions button:first-child:not([hidden]),.loop-share-actions a:not([hidden]){background:#f9e6a3}
+.loop-install-callout{margin:0 0 12px}
