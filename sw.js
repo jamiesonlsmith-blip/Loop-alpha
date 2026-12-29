@@ -1,9 +1,11 @@
 // Loop PWA background app-shell management. Do not delete browser storage.
-const CACHE_NAME = 'loop-alpha-v38';
+const CACHE_NAME = 'loop-alpha-v39';
 const APP_SHELL = [
   '/',
   '/index.html',
   '/brain/loop-guide.js',
+  '/ui/line-icons.js',
+  '/ui/line-icons.css',
   '/loop2/discovery-ui.css',
   '/loop2/discovery-ui.js',
   '/loop2/home-feed.js',
@@ -75,7 +77,7 @@ self.addEventListener('fetch', event => {
   if (url.pathname.startsWith('/api/')) return;
 
   const isPage = request.mode === 'navigate';
-  const isCode = /^\/(?:brain\/|loop2\/|updates\/|community\/|social\/)/.test(url.pathname) ||
+  const isCode = /^\/(?:brain\/|ui\/|loop2\/|updates\/|community\/|social\/)/.test(url.pathname) ||
     url.pathname === '/manifest.webmanifest';
   if (isPage || isCode) {
     event.respondWith((async () => {

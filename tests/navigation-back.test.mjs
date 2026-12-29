@@ -6,9 +6,9 @@ import vm from 'node:vm';
 const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
 
 test('place and search Back buttons return to the previous page, not Home',()=>{
-  assert.match(html, /id="categoryPage"[\s\S]*?onclick="goBackInLoop\(\)">← Back/);
-  assert.match(html, /id="placePage"[\s\S]*?onclick="goBackInLoop\(\)">← Back/);
-  assert.doesNotMatch(html, /onclick="showHome\(\)">← Back/);
+  assert.match(html, /id="categoryPage"[\s\S]*?onclick="goBackInLoop\(\)"><span data-loop-icon="back" aria-hidden="true"><\/span> Back/);
+  assert.match(html, /id="placePage"[\s\S]*?onclick="goBackInLoop\(\)"><span data-loop-icon="back" aria-hidden="true"><\/span> Back/);
+  assert.doesNotMatch(html, /onclick="showHome\(\)"><span data-loop-icon="back" aria-hidden="true"><\/span> Back/);
   assert.match(html, /window\.addEventListener\('popstate'/);
 });
 

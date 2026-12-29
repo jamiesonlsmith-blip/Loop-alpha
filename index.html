@@ -303,6 +303,8 @@
 <link rel="stylesheet" href="/loop2/home-feed.css">
 <link rel="stylesheet" href="/loop2/watch-picks.css">
 <link rel="stylesheet" href="/loop2/featured-categories.css">
+<link rel="stylesheet" href="/ui/line-icons.css">
+<script src="/ui/line-icons.js"></script>
 </head>
 <body>
   <div id="loopWallpaper" class="loop-wallpaper active" aria-hidden="true"></div>
@@ -326,18 +328,18 @@
 <div class="drawer-section">
 <div class="drawer-label">Discover</div>
 <button class="drawer-link" onclick="showHome()">
-<span class="mi">⌂</span>Home</button>
+<span class="mi" data-loop-icon="home" aria-hidden="true"></span>Home</button>
 <button class="drawer-link" onclick="showExplore()">
-<span class="mi">⌕</span>Explore categories</button>
+<span class="mi" data-loop-icon="search" aria-hidden="true"></span>Explore categories</button>
 <button class="drawer-link" onclick="showSaved()">
-<span class="mi">♥</span>Saved places</button>
+<span class="mi" data-loop-icon="heart" aria-hidden="true"></span>Saved places</button>
 <button class="drawer-link">
-<span class="mi">↻</span>Recent searches</button>
+<span class="mi" data-loop-icon="history" aria-hidden="true"></span>Recent searches</button>
 </div>
 <div class="drawer-section">
 <div class="drawer-label">Your Loops</div>
-<button class="drawer-toggle" onclick="toggleMenuGroup('loopMenu',this)">
-<span class="mi">◎</span>Switch your Loop<span class="plus">+</span>
+<button class="drawer-toggle" onclick="toggleMenuGroup('loopMenu',this)" aria-expanded="false" aria-controls="loopMenu">
+<span class="mi" data-loop-icon="target" aria-hidden="true"></span>Switch your Loop<span class="plus" data-loop-icon="plus" aria-hidden="true"></span>
 </button>
 <div id="loopMenu" class="drawer-sub">
 <button>Current Loop · Nearby</button>
@@ -348,25 +350,25 @@
 <div class="drawer-section">
 <div class="drawer-label">Contribute</div>
 <button class="drawer-link" onclick="openExperience()">
-<span class="mi">＋</span>Share an experience</button>
+<span class="mi" data-loop-icon="plus" aria-hidden="true"></span>Share an experience</button>
 <button class="drawer-link">
-<span class="mi">⌖</span>Add a place</button>
+<span class="mi" data-loop-icon="pin" aria-hidden="true"></span>Add a place</button>
 </div>
 <div class="drawer-section">
 <div class="drawer-label">Play</div>
 <button class="drawer-link" onclick="closeMenu();window.location.href='/games/'">
-<span class="mi">🎮</span>Loop Mini Games</button>
+<span class="mi" data-loop-icon="fun-games" aria-hidden="true"></span>Loop Mini Games</button>
 </div>
 <div class="drawer-section">
 <div class="drawer-label">Account</div>
 <button id="drawerSignIn" class="drawer-link" onclick="closeMenu();openSignIn()" hidden>
-<span class="mi">↪</span>Sign in</button>
+<span class="mi" data-loop-icon="sign-in" aria-hidden="true"></span>Sign in</button>
 <button class="drawer-link" onclick="showNotifications()">
-<span class="mi">♢</span>Notifications</button>
+<span class="mi" data-loop-icon="bell" aria-hidden="true"></span>Notifications</button>
 <button class="drawer-link" onclick="showSettings()">
-<span class="mi">⚙</span>Settings &amp; privacy</button>
-<button class="drawer-toggle" onclick="toggleMenuGroup('helpMenu',this)">
-<span class="mi">?</span>Help & information<span class="plus">+</span>
+<span class="mi" data-loop-icon="settings" aria-hidden="true"></span>Settings &amp; privacy</button>
+<button class="drawer-toggle" onclick="toggleMenuGroup('helpMenu',this)" aria-expanded="false" aria-controls="helpMenu">
+<span class="mi" data-loop-icon="help" aria-hidden="true"></span>Help & information<span class="plus" data-loop-icon="plus" aria-hidden="true"></span>
 </button>
 <div id="helpMenu" class="drawer-sub">
 <button onclick="showHowLoopWorks()">How Loop works</button>
@@ -374,7 +376,7 @@
 <button onclick="showContactSupport()">Contact support</button>
 </div>
 <button id="drawerSignOut" class="drawer-link drawer-signout" onclick="openSignOut()" hidden>
-<span class="mi">↪</span>Sign out</button>
+<span class="mi" data-loop-icon="sign-out" aria-hidden="true"></span>Sign out</button>
 </div>
 <div class="drawer-legal">
 <div class="drawer-version">Loop™ Alpha · Early access</div>
@@ -382,7 +384,7 @@
 </aside>
   <main id="home" class="hero">
 <header class="app-header">
-<button class="menu" onclick="openMenu()" aria-label="Open menu">☰</button>
+<button class="menu" onclick="openMenu()" aria-label="Open menu"><span data-loop-icon="menu" aria-hidden="true"></span></button>
 <div class="brand-lockup">
 <span class="brand-mark" aria-label="Loop"><span class="ring-a"></span><span class="ring-b"></span></span>
 <span class="header-logo">Loop</span>
@@ -403,7 +405,7 @@
 <button type="button" id="loopWelcomeAvatar" class="loop-welcome-avatar" aria-label="Open my profile" onclick="showProfile()" hidden>?</button>
 </div>
 <div id="memberHomeBadge" class="member-home-badge" hidden>
-<span>◎</span><span><b>Your Loop</b><small id="memberHomeContext">Personalized around your tastes and Home Loop</small></span>
+<span data-loop-icon="target" aria-hidden="true"></span><span><b>Your Loop</b><small id="memberHomeContext">Personalized around your tastes and Home Loop</small></span>
 </div>
 </section>
 
@@ -414,9 +416,9 @@
   <div id="loopTonightActions" class="loop-tonight-actions"></div>
 </section>
 <div class="home-universal-search" role="button" tabindex="0" onclick="openUniversalSearch()" onkeydown="if(event.key==='Enter')openUniversalSearch()">
-<span class="home-search-icon">⌕</span>
+<span class="home-search-icon" data-loop-icon="search" aria-hidden="true"></span>
 <span><b>Search all of Loop</b><small>Not sure which category? Ask anything.</small></span>
-<span class="home-search-arrow">›</span>
+<span class="home-search-arrow" data-loop-icon="right" aria-hidden="true"></span>
 </div>
 
 <section id="guestHomeNudge" class="guest-home-nudge">
@@ -433,26 +435,26 @@
 
 <div id="homeCategoryGrid" class="loop-launch-categories">
   <div class="category-grid loop-featured-categories" aria-label="Featured categories">
-<button class="category-tile movies" onclick="openCategory('movies')"><span>▶</span><b>Movies &amp; TV</b><small>What should you watch?</small></button>
-<button class="category-tile food" onclick="openCategory('restaurants')"><span>🍽</span><b>Restaurants</b><small>Food, drinks &amp; date nights</small></button>
+<button class="category-tile movies" onclick="openCategory('movies')"><span data-loop-icon="movies" aria-hidden="true"></span><b>Movies &amp; TV</b><small>What should you watch?</small></button>
+<button class="category-tile food" onclick="openCategory('restaurants')"><span data-loop-icon="restaurants" aria-hidden="true"></span><b>Restaurants</b><small>Food, drinks &amp; date nights</small></button>
   </div>
   <details id="homeMoreCategories" class="loop-more-categories">
-    <summary><span>More categories</span><small>8 more</small><span class="loop-more-chevron" aria-hidden="true">⌄</span></summary>
+    <summary><span>More categories</span><small>8 more</small><span class="loop-more-chevron" data-loop-icon="down" aria-hidden="true"></span></summary>
     <div class="category-grid loop-secondary-categories" aria-label="More categories">
-<button class="category-tile health" onclick="openCategory('medical')"><span>✚</span><b>Medical</b><small>Care, clinics &amp; services</small></button>
-<button class="category-tile parks" onclick="openCategory('parks')"><span>♧</span><b>Parks</b><small>Outdoors &amp; recreation</small></button>
-<button class="category-tile home-services" onclick="openCategory('home-services')"><span>⌂</span><b>Home Services</b><small>Repairs &amp; trusted help</small></button>
-<button class="category-tile auto" onclick="openCategory('auto')"><span>⚙</span><b>Auto</b><small>Mechanics, tires &amp; care</small></button>
-<button class="category-tile retail" onclick="openCategory('retail')"><span>🛍</span><b>Retail</b><small>Clothes, shoes &amp; shopping</small></button>
-<button class="category-tile travel" onclick="openCategory('travel')"><span>✈</span><b>Travel</b><small>Airlines, rentals &amp; trips</small></button>
-<button class="category-tile fun-games" onclick="openCategory('fun-games')"><span>🎯</span><b>Fun &amp; Games</b><small>Bowling, arcades &amp; activities</small></button>
-<button class="category-tile music" onclick="openCategory('music')"><span>♫</span><b>Music</b><small>Artists, songs &amp; live music</small></button>
+<button class="category-tile health" onclick="openCategory('medical')"><span data-loop-icon="medical" aria-hidden="true"></span><b>Medical</b><small>Care, clinics &amp; services</small></button>
+<button class="category-tile parks" onclick="openCategory('parks')"><span data-loop-icon="parks" aria-hidden="true"></span><b>Parks</b><small>Outdoors &amp; recreation</small></button>
+<button class="category-tile home-services" onclick="openCategory('home-services')"><span data-loop-icon="home-services" aria-hidden="true"></span><b>Home Services</b><small>Repairs &amp; trusted help</small></button>
+<button class="category-tile auto" onclick="openCategory('auto')"><span data-loop-icon="auto" aria-hidden="true"></span><b>Auto</b><small>Mechanics, tires &amp; care</small></button>
+<button class="category-tile retail" onclick="openCategory('retail')"><span data-loop-icon="retail" aria-hidden="true"></span><b>Retail</b><small>Clothes, shoes &amp; shopping</small></button>
+<button class="category-tile travel" onclick="openCategory('travel')"><span data-loop-icon="travel" aria-hidden="true"></span><b>Travel</b><small>Airlines, rentals &amp; trips</small></button>
+<button class="category-tile fun-games" onclick="openCategory('fun-games')"><span data-loop-icon="fun-games" aria-hidden="true"></span><b>Fun &amp; Games</b><small>Bowling, arcades &amp; activities</small></button>
+<button class="category-tile music" onclick="openCategory('music')"><span data-loop-icon="music" aria-hidden="true"></span><b>Music</b><small>Artists, songs &amp; live music</small></button>
     </div>
   </details>
 </div>
 
 <section id="memberCommunityTeaser" class="member-community-teaser" hidden>
-<div class="community-teaser-icon">💬</div>
+<div class="community-teaser-icon" data-loop-icon="message" aria-hidden="true"></div>
 <div><b>What's happening in your Loop?</b><p>See useful discoveries, questions, groups and recommendations from your community.</p></div>
 <button onclick="showCommunity()">Open Community</button>
 </section>
@@ -461,13 +463,13 @@
 
 <section id="categoryPage" class="category-page" aria-labelledby="categoryTitle">
 <header class="detail-header">
-<button class="back" onclick="goBackInLoop()">← Back</button>
+<button class="back" onclick="goBackInLoop()"><span data-loop-icon="back" aria-hidden="true"></span> Back</button>
 <div class="brand-lockup"><span class="brand-mark" aria-label="Loop"><span class="ring-a"></span><span class="ring-b"></span></span><span class="header-logo">Loop</span></div>
 <span class="meta">Discovery</span>
 </header>
 <div class="category-shell">
 <section class="category-context">
-<div id="categoryIcon" class="category-context-icon">⌕</div>
+<div id="categoryIcon" class="category-context-icon" data-loop-icon="search" aria-hidden="true"></div>
 <div><span id="categoryEyebrow" class="category-eyebrow">Search Loop</span><h1 id="categoryTitle">What are you looking for?</h1><p id="categoryDescription">Tell Loop what matters and we'll narrow the search.</p></div>
 </section>
 <div id="categoryPrompts" class="category-prompts"></div>
@@ -507,7 +509,7 @@
 <button onclick="openCommunityPost()">Share something useful with your Loop…</button>
 </div>
 <div class="community-filter-row" aria-label="Community topics">
-<button class="on" onclick="filterCommunity('Hot',this)">🔥 What's hot</button>
+<button class="on" onclick="filterCommunity('Hot',this)"><span data-loop-icon="trending" aria-hidden="true"></span> What's hot</button>
 <button onclick="filterCommunity('New',this)">✨ What's new</button>
 <button onclick="filterCommunity('All',this)">All</button>
 <button onclick="filterCommunity('Recommendation',this)">Recommendations</button>
@@ -522,8 +524,8 @@
 </div>
 </section>
 <section id="placePage" class="place-page" aria-labelledby="placeTitle">
-<header class="detail-header"><button class="back" onclick="goBackInLoop()">← Back</button><div class="brand-lockup"><span class="brand-mark" aria-label="Loop"><span class="ring-a"></span><span class="ring-b"></span></span><span class="header-logo">Loop</span></div><button id="detailSave" class="edit" onclick="toggleSave(currentPlace,this)">♡ Save</button></header>
-<div class="detail-shell"><div id="placeCover" class="place-cover"><div><span id="placeCategory" class="eyebrow">Restaurant · Fort Lauderdale</span><h1 id="placeTitle">Harbor Kitchen</h1><p id="placeAddress">Waterfront dining inside your South Florida Loop</p><a id="placePhotoSource" class="photo-source" href="#" target="_blank" rel="noopener noreferrer" hidden>Photo source ↗</a></div></div><div class="detail-grid"><section class="detail-card"><div class="score-line"><span id="placeScore" class="score-big">9.1</span><span class="score-copy"><b>Loop Rating</b><small id="placeConfidence">High confidence · 126 experiences</small></span></div><ul class="trust-list"><li><span>Would return</span><strong id="returnRate">94%</strong></li><li><span>Matches expectations</span><strong id="matchRate">91%</strong></li></ul><div class="place-actions"><button id="profileSave" class="save-action" onclick="toggleSave(currentPlace,this)">♡ Save place</button><button class="experience-action" onclick="openExperience(currentPlace)">＋ Add experience</button><button type="button" id="loopPlaceRecommend" class="experience-action" hidden style="display:none">Recommend this place</button></div></section><section class="detail-card"><h2>What your Loop says</h2><div id="loopPlaceSource" class="loop-source" hidden></div><div id="placeExperiences"></div></section></div></div>
+<header class="detail-header"><button class="back" onclick="goBackInLoop()"><span data-loop-icon="back" aria-hidden="true"></span> Back</button><div class="brand-lockup"><span class="brand-mark" aria-label="Loop"><span class="ring-a"></span><span class="ring-b"></span></span><span class="header-logo">Loop</span></div><button id="detailSave" class="edit" onclick="toggleSave(currentPlace,this)"><span data-loop-icon="heart" aria-hidden="true"></span> Save</button></header>
+<div class="detail-shell"><div id="placeCover" class="place-cover"><div><span id="placeCategory" class="eyebrow">Restaurant · Fort Lauderdale</span><h1 id="placeTitle">Harbor Kitchen</h1><p id="placeAddress">Waterfront dining inside your South Florida Loop</p><a id="placePhotoSource" class="photo-source" href="#" target="_blank" rel="noopener noreferrer" hidden>Photo source ↗</a></div></div><div class="detail-grid"><section class="detail-card"><div class="score-line"><span id="placeScore" class="score-big">9.1</span><span class="score-copy"><b>Loop Rating</b><small id="placeConfidence">High confidence · 126 experiences</small></span></div><ul class="trust-list"><li><span>Would return</span><strong id="returnRate">94%</strong></li><li><span>Matches expectations</span><strong id="matchRate">91%</strong></li></ul><div class="place-actions"><button id="profileSave" class="save-action" onclick="toggleSave(currentPlace,this)"><span data-loop-icon="heart" aria-hidden="true"></span> Save place</button><button class="experience-action" onclick="openExperience(currentPlace)">＋ Add experience</button><button type="button" id="loopPlaceRecommend" class="experience-action" hidden style="display:none">Recommend this place</button></div></section><section class="detail-card"><h2>What your Loop says</h2><div id="loopPlaceSource" class="loop-source" hidden></div><div id="placeExperiences"></div></section></div></div>
 </section>
 <section id="savedPage" class="saved-page" aria-labelledby="savedTitle"><header class="detail-header"><button class="back menu-back" onclick="goBackInLoop()" aria-label="Back to previous page">←</button><div class="brand-lockup"><span class="brand-mark" aria-label="Loop"><span class="ring-a"></span><span class="ring-b"></span></span><span class="header-logo">Loop</span></div><span></span></header><div class="detail-shell"><h1 id="savedTitle">Saved places</h1><p class="panel-note">Your shortlist stays on this device while you explore Loop.</p><div id="savedList" class="saved-list"></div></div></section>
 <section id="profile" class="profile-page" aria-labelledby="profileName">
@@ -538,9 +540,9 @@
 <h1>You're browsing as a guest</h1>
 <p>You can search and explore Loop without creating an account. Create a profile when you want to save places, message people, contribute experiences, build reputation, and keep a Home Loop.</p>
 <div class="guest-benefits">
-<div>♥ Save places and build shortlists</div>
+<div><span data-loop-icon="heart" aria-hidden="true"></span> Save places and build shortlists</div>
 <div>▱ Send Messages for recommendation follow-ups</div>
-<div>◎ Save a Home Loop and build reputation over time</div>
+<div><span data-loop-icon="target" aria-hidden="true"></span> Save a Home Loop and build reputation over time</div>
 </div>
 <button onclick="startProfileSetup()">Create my Loop profile</button>
 </section>
@@ -617,7 +619,7 @@
 <div class="activity-shell">
 <div class="activity-header">
 <button class="back menu-back" onclick="goBackInLoop()" aria-label="Back to previous page">←</button>
-<div class="activity-title-lockup"><div class="notification-title-icon">♢</div><h1 id="activityTitle">Notifications</h1></div>
+<div class="activity-title-lockup"><div class="notification-title-icon" data-loop-icon="bell" aria-hidden="true"></div><h1 id="activityTitle">Notifications</h1></div>
 <span class="activity-header-spacer" aria-hidden="true"></span>
 </div>
 <div class="notification-hero">
@@ -625,9 +627,9 @@
 <p>Replies, reactions, community mentions, recommendations and reputation updates will appear here.</p>
 </div>
 <div class="update-list">
-<article class="update"><span class="update-icon">💬</span><div><b>Community activity</b><p>When someone replies to your post or recommendation, you'll see it here.</p></div></article>
-<article class="update"><span class="update-icon">◎</span><div><b>Recommendation responses</b><p>Agreements, useful responses and reputation changes stay connected to your profile.</p></div></article>
-<article class="update"><span class="update-icon">🔔</span><div><b>You're all caught up</b><p>New Loop activity will collect here as the Alpha community grows.</p></div></article>
+<article class="update"><span class="update-icon" data-loop-icon="message" aria-hidden="true"></span><div><b>Community activity</b><p>When someone replies to your post or recommendation, you'll see it here.</p></div></article>
+<article class="update"><span class="update-icon" data-loop-icon="target" aria-hidden="true"></span><div><b>Recommendation responses</b><p>Agreements, useful responses and reputation changes stay connected to your profile.</p></div></article>
+<article class="update"><span class="update-icon" data-loop-icon="bell" aria-hidden="true"></span><div><b>You're all caught up</b><p>New Loop activity will collect here as the Alpha community grows.</p></div></article>
 </div>
 </div>
 </section>
@@ -741,56 +743,56 @@
 <section class="settings-group" aria-label="Install Loop">
 <div class="settings-group-label">App</div>
 <button id="installLoopButton" class="settings-row" onclick="requestInstall()">
-<span id="installLoopIcon" class="settings-icon">↓</span>
+<span id="installLoopIcon" class="settings-icon" data-loop-icon="download" aria-hidden="true"></span>
 <span class="settings-copy"><b id="installLoopTitle">Add Loop to this phone</b><small id="installLoopCopy">Install Loop Alpha with its own home-screen icon</small></span>
-<span id="installLoopChevron" class="settings-chevron">›</span>
+<span id="installLoopChevron" class="settings-chevron" data-loop-icon="right" aria-hidden="true"></span>
 </button>
 <button id="loopUpdateButton" class="settings-row" onclick="window.LoopAutoUpdate?.checkNow()" type="button">
-<span class="settings-icon">↻</span>
+<span class="settings-icon" data-loop-icon="refresh" aria-hidden="true"></span>
 <span class="settings-copy"><b>App updates</b><small id="loopUpdateStatus">Automatically checks for app updates</small></span>
-<span class="settings-chevron">›</span>
+<span class="settings-chevron" data-loop-icon="right" aria-hidden="true"></span>
 </button>
 <button id="notificationSettingsButton" class="settings-row" onclick="enableNotifications()">
-<span id="notificationSettingsIcon" class="settings-icon">♢</span>
+<span id="notificationSettingsIcon" class="settings-icon" data-loop-icon="bell" aria-hidden="true"></span>
 <span class="settings-copy"><b id="notificationSettingsTitle">Loop notifications</b><small id="notificationSettingsCopy">Allow messages and important activity to reach you</small></span>
-<span id="notificationSettingsChevron" class="settings-chevron">›</span>
+<span id="notificationSettingsChevron" class="settings-chevron" data-loop-icon="right" aria-hidden="true"></span>
 </button>
 </section>
 
 <section class="settings-group" aria-label="Support">
 <div class="settings-group-label">Support</div>
 <button class="settings-row" onclick="notify('Help Center is being prepared for Loop Alpha')">
-<span class="settings-icon">?</span>
+<span class="settings-icon" data-loop-icon="help" aria-hidden="true"></span>
 <span class="settings-copy"><b>Help Center</b><small>Get help and learn how Loop works</small></span>
-<span class="settings-chevron">›</span>
+<span class="settings-chevron" data-loop-icon="right" aria-hidden="true"></span>
 </button>
 <button class="settings-row" onclick="openFeedback()">
-<span class="settings-icon">✎</span>
+<span class="settings-icon" data-loop-icon="edit" aria-hidden="true"></span>
 <span class="settings-copy"><b>Send feedback</b><small>Report an issue or share an idea</small></span>
-<span class="settings-chevron">›</span>
+<span class="settings-chevron" data-loop-icon="right" aria-hidden="true"></span>
 </button>
 </section>
 
 <section class="settings-group" aria-label="Privacy and safety">
 <div class="settings-group-label">Privacy &amp; safety</div>
 <button class="settings-row" onclick="showPrivacy()">
-<span class="settings-icon">▤</span>
+<span class="settings-icon" data-loop-icon="document" aria-hidden="true"></span>
 <span class="settings-copy"><b>Privacy Policy &amp; Terms</b><small>Review how Loop handles information and the rules for using Loop</small></span>
-<span class="settings-chevron">›</span>
+<span class="settings-chevron" data-loop-icon="right" aria-hidden="true"></span>
 </button>
 <button class="settings-row" onclick="showTrustSafety()">
-<span class="settings-icon">✓</span>
+<span class="settings-icon" data-loop-icon="shield" aria-hidden="true"></span>
 <span class="settings-copy"><b>Trust &amp; Safety</b><small>Reviews, reputation, community integrity, and reporting</small></span>
-<span class="settings-chevron">›</span>
+<span class="settings-chevron" data-loop-icon="right" aria-hidden="true"></span>
 </button>
 </section>
 
 <section class="settings-group" aria-label="About Loop">
 <div class="settings-group-label">About</div>
 <button class="settings-row" onclick="showAbout()">
-<span class="settings-icon">i</span>
+<span class="settings-icon" data-loop-icon="info" aria-hidden="true"></span>
 <span class="settings-copy"><b>About Loop</b><small>Our mission, Alpha status, and legal information</small></span>
-<span class="settings-chevron">›</span>
+<span class="settings-chevron" data-loop-icon="right" aria-hidden="true"></span>
 </button>
 </section>
 
@@ -940,16 +942,16 @@
 
   <nav class="bottom-nav" aria-label="Primary navigation">
 <button id="navHome" class="on" onclick="showHome()">
-<span class="nav-icon">⌂</span><span>Home</span>
+<span class="nav-icon" data-loop-icon="home" aria-hidden="true"></span><span>Home</span>
 </button>
 <button id="navCommunity" onclick="showCommunity()">
-<span class="nav-icon"><svg class="nav-svg nav-community-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3"></circle><circle cx="5.5" cy="10" r="2.3"></circle><circle cx="18.5" cy="10" r="2.3"></circle><path d="M7.2 19c.6-3.4 2.4-5.1 4.8-5.1s4.2 1.7 4.8 5.1"></path><path d="M1.8 18c.4-2.5 1.8-3.8 3.7-3.8 1.1 0 2 .4 2.7 1.1"></path><path d="M22.2 18c-.4-2.5-1.8-3.8-3.7-3.8-1.1 0-2 .4-2.7 1.1"></path></svg></span><span>Community</span>
+<span class="nav-icon" data-loop-icon="people" aria-hidden="true"></span><span>Community</span>
 </button>
 <button id="navMessenger" onclick="showMessenger()">
-<span class="nav-icon"><svg class="nav-svg nav-messenger-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 5.5h15v10h-9l-4.5 3.5v-3.5H4.5z"></path><path d="M8 9h8"></path><path d="M8 12h5"></path></svg></span><span>Messages</span>
+<span class="nav-icon" data-loop-icon="message" aria-hidden="true"></span><span>Messages</span>
 </button>
 <button id="navYou" onclick="showProfile()">
-<span class="nav-icon">☺</span><span>Profile</span>
+<span class="nav-icon" data-loop-icon="user" aria-hidden="true"></span><span>Profile</span>
 </button>
 </nav>
   <dialog id="onboardingDialog" class="onboarding-dialog">
@@ -1170,8 +1172,8 @@
     function syncInstallState(){
       const title=document.getElementById('installLoopTitle'),copy=document.getElementById('installLoopCopy'),icon=document.getElementById('installLoopIcon'),chevron=document.getElementById('installLoopChevron');
       if(!title||!copy||!icon||!chevron)return;
-      if(loopIsStandalone()){title.textContent='Loop is installed';copy.textContent='Opening in standalone app mode';icon.textContent='✓';chevron.textContent='';return}
-      title.textContent='Add Loop to this phone';icon.textContent='↓';chevron.textContent='›';
+      if(loopIsStandalone()){title.textContent='Loop is installed';copy.textContent='Opening in standalone app mode';icon.innerHTML=loopUiIcon('check');chevron.textContent='';return}
+      title.textContent='Add Loop to this phone';icon.innerHTML=loopUiIcon('download');chevron.innerHTML=loopUiIcon('right');
       if(/iPhone|iPad|iPod/i.test(navigator.userAgent))copy.textContent='Add Loop to your Home Screen from Safari';
       else if(deferredInstallPrompt)copy.textContent='Install Loop Alpha with its own home-screen icon';
       else copy.textContent='Install from your browser’s app or home-screen menu';
@@ -1198,10 +1200,10 @@
     function syncNotificationState(){
       const title=document.getElementById('notificationSettingsTitle'),copy=document.getElementById('notificationSettingsCopy'),icon=document.getElementById('notificationSettingsIcon'),chevron=document.getElementById('notificationSettingsChevron');
       if(!title||!copy||!icon||!chevron)return;
-      if(!notificationsSupported()){title.textContent='Notifications unavailable';copy.textContent='This browser does not support Loop notifications';icon.textContent='×';chevron.textContent='';return}
-      if(Notification.permission==='granted'){title.textContent='Loop notifications are on';copy.textContent='Ready for messages and important activity as those features come online';icon.textContent='✓';chevron.textContent='';return}
-      if(Notification.permission==='denied'){title.textContent='Loop notifications are blocked';copy.textContent='Turn notifications on for Loop in your browser or phone settings';icon.textContent='!';chevron.textContent='';return}
-      title.textContent='Turn on Loop notifications';copy.textContent='Allow messages, replies, reactions, and important activity';icon.textContent='♢';chevron.textContent='›';
+      if(!notificationsSupported()){title.textContent='Notifications unavailable';copy.textContent='This browser does not support Loop notifications';icon.innerHTML=loopUiIcon('close');chevron.textContent='';return}
+      if(Notification.permission==='granted'){title.textContent='Loop notifications are on';copy.textContent='Ready for messages and important activity as those features come online';icon.innerHTML=loopUiIcon('check');chevron.textContent='';return}
+      if(Notification.permission==='denied'){title.textContent='Loop notifications are blocked';copy.textContent='Turn notifications on for Loop in your browser or phone settings';icon.innerHTML=loopUiIcon('info');chevron.textContent='';return}
+      title.textContent='Turn on Loop notifications';copy.textContent='Allow messages, replies, reactions, and important activity';icon.innerHTML=loopUiIcon('bell');chevron.innerHTML=loopUiIcon('right');
     }
     function dismissNotificationPrompt(){localStorage.setItem('loopNotificationPrompted','1');document.getElementById('notificationPrompt').close()}
     function maybeOfferNotifications(){
@@ -1235,7 +1237,7 @@
     function setLoopWallpaper(on){document.body.classList.toggle('loop-wallpaper-on',!!on);if(loopWallpaper)loopWallpaper.classList.toggle('active',!!on)}
     function openMenu(){drawer.classList.add('open');scrim.classList.add('open')}
     function closeMenu(){drawer.classList.remove('open');scrim.classList.remove('open')}
-    function toggleMenuGroup(id,button){const group=document.getElementById(id),open=group.classList.toggle('open');button.querySelector('.plus').textContent=open?'−':'+'}
+    function toggleMenuGroup(id,button){const group=document.getElementById(id),open=group.classList.toggle('open');button.querySelector('.plus').innerHTML=loopUiIcon(open?'minus':'plus');button.setAttribute('aria-expanded',String(open))}
     function setActiveNav(id){document.querySelectorAll('.bottom-nav button').forEach(button=>button.classList.toggle('on',button.id===id))}
     // Preserve rendered results, map, and search query while moving back.
     // Android/browser Back and visible Back buttons share this view stack.
@@ -1335,8 +1337,8 @@
       if(cat==='medical'||cat==='all'||!window.LoopGuide?.OPTIONS[cat]){el.textContent='';return}
       const count=(guideSettings().categories[cat]||[]).length;
       el.innerHTML=isProfileMode()
-        ? '<span>◎ Loop Guide · '+(count ? count+' saved interests help tailor your matches.' : 'Tell Loop what you like for better matches.')+'</span><button type="button" onclick="openTasteStudio()">'+(count?'Adjust preferences':'Personalize '+esc(cat.replace(/-/g,' ')))+'</button>'
-        : '<span>◎ Guests see standard results. Members can personalize every category.</span><button type="button" onclick="startProfileSetup()">Create profile</button>';
+        ? '<span>'+loopUiIcon('sparkle')+' Loop Guide · '+(count ? count+' saved interests help tailor your matches.' : 'Tell Loop what you like for better matches.')+'</span><button type="button" onclick="openTasteStudio()">'+(count?'Adjust preferences':'Personalize '+esc(cat.replace(/-/g,' ')))+'</button>'
+        : '<span>'+loopUiIcon('sparkle')+' Guests see standard results. Members can personalize every category.</span><button type="button" onclick="startProfileSetup()">Create profile</button>';
     }
     let guideDraft=null;
     function openTasteStudio(category){
@@ -1388,22 +1390,8 @@
     function recordInterestSignal(kind){const label=interestLabels[kind];if(!label||!isProfileMode())return;const signals=getInterestSignals();signals[label]=(signals[label]||0)+1;localStorage.setItem(INTEREST_SIGNALS_KEY,JSON.stringify(signals))}
     function learnedInterestText(){return Object.entries(getInterestSignals()).sort((a,b)=>b[1]-a[1]).slice(0,4).map(([label])=>label).join(', ')}
     // Consistent resolution-independent line icons replace mixed emoji styles.
-    function loopCategoryIconSvg(kind){
-      const paths={
-        restaurants:'<path d="M4 3v7a3 3 0 0 0 6 0V3M7 3v18M20 3c-4 2-5 7-5 12h5V3Zm0 12v6"/>',
-        medical:'<path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z"/>',
-        parks:'<path d="M12 22v-8M12 17l-5-4M12 15l5-4M12 3c-4 2-6 5-6 9 0 3 2 5 6 5s6-2 6-5c0-4-2-7-6-9Z"/>',
-        'home-services':'<path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-8h6v8"/>',
-        auto:'<path d="m5 11 2-6h10l2 6M4 11h16l2 4v4H2v-4l2-4ZM6 19v2m12-2v2M6 15h2m8 0h2"/>',
-        retail:'<path d="M4 9h16l-1 12H5L4 9ZM8 10V7a4 4 0 0 1 8 0v3"/>',
-        travel:'<path d="m21 3-8 18-3-8-8-3L21 3ZM10 13l5-5"/>',
-        'fun-games':'<rect x="2.5" y="7" width="19" height="12" rx="4"/><path d="M7 10v6m-3-3h6M16 12h.01M19 15h.01"/>',
-        movies:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 9 18-1M7 4l4 5m3-5 4 4M10 12l5 3-5 3z"/>',
-        music:'<path d="M9 18V5l12-2v13M9 8l12-2"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="18" cy="16" rx="3" ry="2"/>'
-      };
-      const body=paths[kind]||'<circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/>';
-      return '<svg class="loop-category-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" aria-hidden="true">'+body+'</svg>';
-    }
+    function loopUiIcon(name,variant){return window.LoopIcons?.svg(name,variant)||''}
+    function loopCategoryIconSvg(kind){return loopUiIcon(kind,'loop-category-svg')}
     function applyLoopCategoryIcons(){
       document.querySelectorAll('#homeCategoryGrid .category-tile').forEach(button=>{
         const match=button.getAttribute('onclick')?.match(/openCategory\('([^']+)'\)/);
@@ -1412,24 +1400,24 @@
       });
     }
     const categoryConfigs={
-      all:{icon:'⌕',eyebrow:'Search all of Loop',title:'What are you looking for?',description:'Ask naturally. Loop will figure out the category and narrow the decision.',placeholder:'Try “good thriller to watch” or “trusted mechanic nearby”',prompts:['Good date-night restaurant','Trusted mechanic nearby','Weekend trip ideas','Good thriller to watch','New R&B to listen to']},
-      restaurants:{icon:'🍽',eyebrow:'Restaurants',title:'What sounds good?',description:'Find food, drinks and dining experiences that fit the moment — not just the highest-rated list.',placeholder:'Best pasta for a date night…',prompts:['Best pasta nearby','Drinks with good music','Quiet date-night spot','Great brunch','Late-night food']},
-      medical:{icon:'✚',eyebrow:'Medical',title:'What kind of care do you need?',description:'Search nearby care and services with useful firsthand context from your Loop.',placeholder:'Urgent care with friendly staff…',prompts:['Urgent care','Walk-in clinic','Dentist','Pediatric care','Physical therapy']},
-      parks:{icon:'♧',eyebrow:'Parks',title:'How do you want to get outside?',description:'Find parks and outdoor spaces that fit what you want to do.',placeholder:'Park with a good walking trail…',prompts:['Walking trail','Playground','Dog park','Picnic spot','Jogging route']},
-      'home-services':{icon:'⌂',eyebrow:'Home Services',title:'What do you need help with?',description:'Find local services through real experiences instead of guessing from a directory.',placeholder:'Reliable electrician who shows up on time…',prompts:['Electrician','Plumber','AC repair','Handyman','Cleaning service']},
-      auto:{icon:'⚙',eyebrow:'Auto',title:'What does your car need?',description:'Start with the job, then let Loop narrow trusted options around you.',placeholder:'Most trustworthy mechanic for German cars…',prompts:['Trusted mechanic','Oil change','Tire shop','Body shop','Brake service']},
-      retail:{icon:'🛍',eyebrow:'Retail',title:'What are you shopping for?',description:'Find stores that fit what you actually want — style, product, price and experience.',placeholder:'Best mall for sneakers…',prompts:['Sneakers','Jewelry','Men’s clothing','Furniture','Gifts']},
-      travel:{icon:'✈',eyebrow:'Travel',title:'Where are you trying to go?',description:'Use Loop to narrow airlines, rentals, destinations and travel decisions around what matters to you.',placeholder:'Best airline for service on a long flight…',prompts:['Rental cars nearby','Airport parking','Best airline for service','Weekend trip ideas','Family-friendly destination']},
-      'fun-games':{icon:'🎯',eyebrow:'Fun & Games',title:'What sounds fun right now?',description:'Find places to play, compete, explore or just have a good time — with the details that actually matter, like vibe, crowds and wait time.',placeholder:'Bowling alley with the shortest wait…',prompts:['Bowling with a short wait','Arcade with lots of games','Mini golf','Go-karts','Roller skating','Escape room','Trampoline park']},
-      movies:{icon:'▶',eyebrow:'Movies & TV',title:'What are you in the mood to watch?',description:'Tell Loop the mood, era, genre or type of story — your taste matters more than a generic top-ten list.',placeholder:'Dark sci-fi or slow-burn mystery…',prompts:['Good gangster movie','Dark sci-fi','Courtroom drama','Scary with jump scares','Bingeable crime series']},
-      music:{icon:'♫',eyebrow:'Music',title:'What do you want to hear?',description:'Discover artists and music around your tastes, eras and moods — plus what people in your Loop are into.',placeholder:'New R&B with a 90s feel…',prompts:['90s-style R&B','New hip-hop','Techno for the gym','Smooth neo-soul','Live jazz nearby']}
+      all:{eyebrow:'Search all of Loop',title:'What are you looking for?',description:'Ask naturally. Loop will figure out the category and narrow the decision.',placeholder:'Try “good thriller to watch” or “trusted mechanic nearby”',prompts:['Good date-night restaurant','Trusted mechanic nearby','Weekend trip ideas','Good thriller to watch','New R&B to listen to']},
+      restaurants:{eyebrow:'Restaurants',title:'What sounds good?',description:'Find food, drinks and dining experiences that fit the moment — not just the highest-rated list.',placeholder:'Best pasta for a date night…',prompts:['Best pasta nearby','Drinks with good music','Quiet date-night spot','Great brunch','Late-night food']},
+      medical:{eyebrow:'Medical',title:'What kind of care do you need?',description:'Search nearby care and services with useful firsthand context from your Loop.',placeholder:'Urgent care with friendly staff…',prompts:['Urgent care','Walk-in clinic','Dentist','Pediatric care','Physical therapy']},
+      parks:{eyebrow:'Parks',title:'How do you want to get outside?',description:'Find parks and outdoor spaces that fit what you want to do.',placeholder:'Park with a good walking trail…',prompts:['Walking trail','Playground','Dog park','Picnic spot','Jogging route']},
+      'home-services':{eyebrow:'Home Services',title:'What do you need help with?',description:'Find local services through real experiences instead of guessing from a directory.',placeholder:'Reliable electrician who shows up on time…',prompts:['Electrician','Plumber','AC repair','Handyman','Cleaning service']},
+      auto:{eyebrow:'Auto',title:'What does your car need?',description:'Start with the job, then let Loop narrow trusted options around you.',placeholder:'Most trustworthy mechanic for German cars…',prompts:['Trusted mechanic','Oil change','Tire shop','Body shop','Brake service']},
+      retail:{eyebrow:'Retail',title:'What are you shopping for?',description:'Find stores that fit what you actually want — style, product, price and experience.',placeholder:'Best mall for sneakers…',prompts:['Sneakers','Jewelry','Men’s clothing','Furniture','Gifts']},
+      travel:{eyebrow:'Travel',title:'Where are you trying to go?',description:'Use Loop to narrow airlines, rentals, destinations and travel decisions around what matters to you.',placeholder:'Best airline for service on a long flight…',prompts:['Rental cars nearby','Airport parking','Best airline for service','Weekend trip ideas','Family-friendly destination']},
+      'fun-games':{eyebrow:'Fun & Games',title:'What sounds fun right now?',description:'Find places to play, compete, explore or just have a good time — with the details that actually matter, like vibe, crowds and wait time.',placeholder:'Bowling alley with the shortest wait…',prompts:['Bowling with a short wait','Arcade with lots of games','Mini golf','Go-karts','Roller skating','Escape room','Trampoline park']},
+      movies:{eyebrow:'Movies & TV',title:'What are you in the mood to watch?',description:'Tell Loop the mood, era, genre or type of story — your taste matters more than a generic top-ten list.',placeholder:'Dark sci-fi or slow-burn mystery…',prompts:['Good gangster movie','Dark sci-fi','Courtroom drama','Scary with jump scares','Bingeable crime series']},
+      music:{eyebrow:'Music',title:'What do you want to hear?',description:'Discover artists and music around your tastes, eras and moods — plus what people in your Loop are into.',placeholder:'New R&B with a 90s feel…',prompts:['90s-style R&B','New hip-hop','Techno for the gym','Smooth neo-soul','Live jazz nearby']}
     };
     function openCategory(kind){currentCategory=categoryConfigs[kind]?kind:'all';if(currentCategory!=='all')recordInterestSignal(currentCategory);const cfg=categoryConfigs[currentCategory];closeMenu();hidePrimaryViews();categoryPage.classList.add('active');setActiveNav('navHome');document.getElementById('categoryIcon').innerHTML=loopCategoryIconSvg(currentCategory);document.getElementById('categoryEyebrow').textContent=cfg.eyebrow;document.getElementById('categoryTitle').textContent=cfg.title;document.getElementById('categoryDescription').textContent=cfg.description;q.placeholder=cfg.placeholder;q.value='';results.innerHTML='';statusEl.textContent='Choose a suggestion or ask naturally.';renderGuideNotice();document.getElementById('categoryPrompts').innerHTML=cfg.prompts.map(p=>`<button type="button" data-prompt="${esc(p)}" onclick="useCategoryPrompt('${p.replace(/'/g,"&#39;")}',this)">${esc(p)}</button>`).join('');syncCategoryPromptState();scrollTo(0,0);document.getElementById('loopMapShell').hidden=(currentCategory==='movies'||currentCategory==='music');ensureDiscoveryMap();if(currentCategory==='all')setTimeout(()=>q.focus(),180)}
     function openUniversalSearch(){openCategory('all')}
     function syncCategoryPromptState(){const value=String(q.value||'').trim().toLowerCase();document.querySelectorAll('#categoryPrompts button').forEach(button=>button.classList.toggle('active',String(button.dataset.prompt||'').trim().toLowerCase()===value))}
     function useCategoryPrompt(text,button){q.value=text;syncCategoryPromptState();if(button)button.blur();findPlaces()}
     function contextualizePlaceTerm(term){const t=String(term||'').trim();const suffix={restaurants:'restaurant',medical:'urgent care',parks:'park','home-services':'home services',auto:'mechanic',retail:'shopping'}[currentCategory];if(!suffix||t.toLowerCase().includes(suffix))return t;return t+' '+suffix}
-    function renderTravelPreview(term){results.classList.remove('loop-watch-results');const profile=getProfile(),taste=profile.tastes?' Your taste profile will also influence the ranking.':'';results.innerHTML=`<article class="content-rec"><span class="content-kind">✈ Travel · personalized preview</span><h3>${esc(term)}</h3><p class="why-fit"><b>How Loop will narrow this:</b> your priorities, people whose travel preferences match yours, firsthand experiences, route/context and your Home Loop.${esc(taste)}</p><span class="peer-signal">◎ Travel provider and destination data is the next connection layer.</span><div class="content-action">For nearby rental cars, airport services or parking, Loop can already search local places.</div></article>`;statusEl.textContent='Travel recommendation preview — designed around relevance, not a generic popularity list.'}
+    function renderTravelPreview(term){results.classList.remove('loop-watch-results');const profile=getProfile(),taste=profile.tastes?' Your taste profile will also influence the ranking.':'';results.innerHTML=`<article class="content-rec"><span class="content-kind">${loopUiIcon('travel')} Travel · personalized preview</span><h3>${esc(term)}</h3><p class="why-fit"><b>How Loop will narrow this:</b> your priorities, people whose travel preferences match yours, firsthand experiences, route/context and your Home Loop.${esc(taste)}</p><span class="peer-signal">${loopUiIcon('info')} Travel provider and destination data is the next connection layer.</span><div class="content-action">For nearby rental cars, airport services or parking, Loop can already search local places.</div></article>`;statusEl.textContent='Travel recommendation preview — designed around relevance, not a generic popularity list.'}
     const contentRecommendations={
       music:[
         {title:'Maxwell',meta:'R&B · neo-soul · smooth',keywords:['r&b','rnb','neo-soul','soul','smooth','90s'],reason:'A strong match for smooth R&B and neo-soul with a classic feel.'},
@@ -1462,7 +1450,7 @@
           :'Explore the watch catalog. Add a genre or mood to get a match.';
         results.scrollIntoView({behavior:'smooth',block:'start'});return;
       }
-      results.classList.remove('loop-watch-results');const profile=getProfile(),tastes=[profile.tastes||'',learnedInterestText()].filter(Boolean).join(', '),label=kind==='movies'?'Movies & TV':'Music',items=[...(contentRecommendations[kind]||[])].sort((a,b)=>scoreContentRecommendation(b,term,tastes)-scoreContentRecommendation(a,term,tastes)).slice(0,5);results.innerHTML=items.map((item,index)=>`<article class="content-rec"><span class="content-kind">${kind==='movies'?'▶ Movies & TV':'♫ Music'} · ${index===0?'Top match':'For your Loop'}</span><h3>${esc(item.title)}</h3><div class="content-meta">${esc(item.meta)}</div><p class="why-fit"><b>Why it fits:</b> ${esc(item.reason)}</p><div class="loop-source" data-loop-source-key="${esc(window.LoopAttribution?.catalogKey(kind,item.title)||'')}"><span class="loop-source-empty">Loop pick · no member recommendation yet</span></div><button type="button" class="secondary loop-recommend-button" data-loop-recommend-key="${esc(window.LoopAttribution?.catalogKey(kind,item.title)||'')}" data-loop-recommend-category="${esc(kind)}" data-loop-recommend-title="${esc(item.title)}" hidden style="display:none">Recommend this</button><div class="content-action">Listening destination links are the next connection layer.</div></article>`).join('');window.LoopAttribution?.hydrateTargets(results);activateRecommendationButtons(results);statusEl.textContent=label+' recommendations for “'+term+'” — personalized discovery preview. No location permission needed.';results.scrollIntoView({behavior:'smooth',block:'start'})}
+      results.classList.remove('loop-watch-results');const profile=getProfile(),tastes=[profile.tastes||'',learnedInterestText()].filter(Boolean).join(', '),label=kind==='movies'?'Movies & TV':'Music',items=[...(contentRecommendations[kind]||[])].sort((a,b)=>scoreContentRecommendation(b,term,tastes)-scoreContentRecommendation(a,term,tastes)).slice(0,5);results.innerHTML=items.map((item,index)=>`<article class="content-rec"><span class="content-kind">${loopUiIcon(kind)} ${kind==='movies'?'Movies & TV':'Music'} · ${index===0?'Top match':'For your Loop'}</span><h3>${esc(item.title)}</h3><div class="content-meta">${esc(item.meta)}</div><p class="why-fit"><b>Why it fits:</b> ${esc(item.reason)}</p><div class="loop-source" data-loop-source-key="${esc(window.LoopAttribution?.catalogKey(kind,item.title)||'')}"><span class="loop-source-empty">Loop pick · no member recommendation yet</span></div><button type="button" class="secondary loop-recommend-button" data-loop-recommend-key="${esc(window.LoopAttribution?.catalogKey(kind,item.title)||'')}" data-loop-recommend-category="${esc(kind)}" data-loop-recommend-title="${esc(item.title)}" hidden style="display:none">Recommend this</button><div class="content-action">Listening destination links are the next connection layer.</div></article>`).join('');window.LoopAttribution?.hydrateTargets(results);activateRecommendationButtons(results);statusEl.textContent=label+' recommendations for “'+term+'” — personalized discovery preview. No location permission needed.';results.scrollIntoView({behavior:'smooth',block:'start'})}
     async function activateRecommendationButtons(container){
       const buttons=[...container.querySelectorAll('[data-loop-recommend-key]')];
       if(!isProfileMode()||!(await window.LoopAttribution?.isEnabled()))return;
@@ -1629,8 +1617,8 @@
     let activePlaceSearch=null;
     function placeScopeName(scope,radius){const miles=Number(radius)||30;return scope==='local'?'your current '+miles+'-mile Loop':'the expanded '+miles+'-mile Loop'}
     function humanizePlaceCategory(value){const text=String(value||'').replace(/[_-]+/g,' ').trim();return text?text.replace(/\b\w/g,m=>m.toUpperCase()):'Local Place'}
-    function render(items,meta={}){results.classList.remove('loop-watch-results');items=window.LoopGuide?.rankPlaces(items,guideSettings(),currentCategory,q.value,guideActivity())||items;showMapResults(items,activePlaceSearch);const scope=meta.scope||'local',radiusMiles=Number(meta.radiusMiles)||30,relatedCount=Number(meta.relatedCount||0),directCount=Number(meta.directCount||0);results.innerHTML=items.map(x=>{const name=x.loop_name||x.name||String(x.display_name||'Local place').split(',')[0],categoryLabel=x.loop_category_label||humanizePlaceCategory(x.type||x.category),categoryIcon=x.loop_category_icon||'◎',shortAddress=x.loop_short_address||x.loop_full_address||String(x.display_name||'').split(',').slice(1).join(', ').trim(),fullAddress=x.loop_full_address||x.display_name||shortAddress,placeId=String(x.place_id||x.osm_id||name).replace(/[^a-zA-Z0-9_-]+/g,'-'),distance=(x.loop_distance_miles!==null&&x.loop_distance_miles!==undefined&&Number.isFinite(Number(x.loop_distance_miles)))?esc(x.loop_distance_miles)+' mi away':'',photo=x.loop_user_photo_url||x.loop_photo_url||'',photoSource=x.loop_photo_source_url||'',photoGallery=x.loop_photo_gallery_url||'',matchNote=x.loop_match_note||'',media=photo?`<div class="place-result-media"><img src="${esc(photo)}" alt="" loading="lazy" decoding="async" onerror="this.parentElement.classList.add('place-result-media-empty');this.remove()"></div>`:`<div class="place-result-media place-result-media-empty"><span aria-hidden="true">${esc(categoryIcon)}</span><small>No verified place photo yet.<br>Loop member photos can fill this in.</small></div>`;return `<button class="card place place-result-card" onclick="openSearchPlace(this)" data-place-id="${esc(placeId)}" data-guide-source-id="${esc(x.place_id||'')}" data-source-key="${esc(window.LoopAttribution?.placeKey(x)||'')}" data-source-category="${esc(window.LoopGuide?.categoryFor(currentCategory,q.value)||'')}" data-name="${esc(name)}" data-category="${esc(categoryIcon+' '+categoryLabel)}" data-address="${esc(fullAddress)}" data-photo="${esc(photo)}" data-photo-source="${esc(photoSource)}" data-photo-gallery="${esc(photoGallery)}" data-match-note="${esc(matchNote)}">${media}<div class="place-result-body"><div class="place-result-head"><span class="place-result-category"><span class="place-result-category-icon" aria-hidden="true">${esc(categoryIcon)}</span>${esc(categoryLabel)}</span><span class="place-result-new">New</span></div><h3>${esc(name)}</h3>${distance?`<div class="place-result-distance">${distance}</div>`:''}<div class="place-result-location">${esc(shortAddress||'Location details available')}</div>${matchNote?`<div class="place-result-match">↗ ${esc(matchNote)}</div>`:''}${x.loop_guide_matched?`<div class="place-result-match">◎ Loop Guide: ${esc(x.loop_guide_reason)}</div>`:''}<div class="place-result-rating"><span class="loop-source" data-loop-source-key="${esc(window.LoopAttribution?.placeKey(x)||'')}"><small class="loop-source-empty">Place listing · no member recommendation yet</small></span><span class="place-result-arrow" aria-hidden="true">›</span></div></div></button>`}).join('');window.LoopAttribution?.hydrateTargets(results);const scopeCopy='within '+radiusMiles+' miles';const interpretedPrefix=meta.interpretedAs?'<b>Loop understood: '+esc(meta.interpretedAs)+'</b> · '+(meta.searchQualifiers||[]).map(esc).join(' · ')+' · ':'';const attribution=esc(meta.attribution||'Place data © OpenStreetMap contributors; photos © Wikimedia Commons when available.');if(relatedCount&&directCount===0)statusEl.innerHTML=interpretedPrefix+'Loop found '+items.length+' related option'+(items.length===1?'':'s')+' '+scopeCopy+'. <b>Requested cuisine or service is not fully confirmed—verify before visiting.</b> <span style="opacity:.8">'+attribution+'</span>';else statusEl.innerHTML=interpretedPrefix+items.length+' place match'+(items.length===1?'':'es')+' '+scopeCopy+(relatedCount?' · '+relatedCount+' related fallback'+(relatedCount===1?'':'s'):'')+'. <span style="opacity:.8">'+attribution+'</span>'}
-    function renderNoPlaceMatches(term,scope,data={}){showMapResults([],activePlaceSearch);results.classList.remove('loop-watch-results');const area=activePlaceSearch?.areaLabel||getProfile().location||'your current area',next=data.nextScope||null,radiusMiles=Number(data.radiusMiles)||preferredLoopRadius();const localCopy=scope==='local'?`Loop could not verify a matching listing for <b>“${esc(term)}”</b> within <b>${radiusMiles} miles</b> of <b>${esc(area)}</b> using its current place data.`:`Loop has not verified a listing for <b>“${esc(term)}”</b> in ${placeScopeName(scope,radiusMiles)}.`;const action=next?`<button class="primary" type="button" onclick="expandPlaceSearch()">${next==='expanded'?'Expand my Loop':'Search a wider area'}</button>`:'<button class="secondary" type="button" onclick="q.focus()">Try another search</button>';results.innerHTML=`<article class="content-rec"><span class="content-kind">◎ Search coverage</span><h3>No listing verified yet</h3><p class="why-fit">${localCopy}</p><p class="content-meta"><b>That does not mean the business does not exist.</b> Loop's place index is still growing, and some businesses have missing cuisine tags.${next?' Expanding the area may reveal more listings.':''}</p><div style="margin-top:14px">${action}</div></article>`;statusEl.textContent=(data.interpretedAs?'Loop interpreted your request as '+data.interpretedAs+'. ':'')+'No verified listings from the current place-data provider.'}
+    function render(items,meta={}){results.classList.remove('loop-watch-results');items=window.LoopGuide?.rankPlaces(items,guideSettings(),currentCategory,q.value,guideActivity())||items;showMapResults(items,activePlaceSearch);const scope=meta.scope||'local',radiusMiles=Number(meta.radiusMiles)||30,relatedCount=Number(meta.relatedCount||0),directCount=Number(meta.directCount||0);results.innerHTML=items.map(x=>{const name=x.loop_name||x.name||String(x.display_name||'Local place').split(',')[0],categoryLabel=x.loop_category_label||humanizePlaceCategory(x.type||x.category),categoryIcon=loopCategoryIconSvg(window.LoopGuide?.categoryFor(currentCategory,q.value)||currentCategory),shortAddress=x.loop_short_address||x.loop_full_address||String(x.display_name||'').split(',').slice(1).join(', ').trim(),fullAddress=x.loop_full_address||x.display_name||shortAddress,placeId=String(x.place_id||x.osm_id||name).replace(/[^a-zA-Z0-9_-]+/g,'-'),distance=(x.loop_distance_miles!==null&&x.loop_distance_miles!==undefined&&Number.isFinite(Number(x.loop_distance_miles)))?esc(x.loop_distance_miles)+' mi away':'',photo=x.loop_user_photo_url||x.loop_photo_url||'',photoSource=x.loop_photo_source_url||'',photoGallery=x.loop_photo_gallery_url||'',matchNote=x.loop_match_note||'',media=photo?`<div class="place-result-media"><img src="${esc(photo)}" alt="" loading="lazy" decoding="async" onerror="this.parentElement.classList.add('place-result-media-empty');this.remove()"></div>`:`<div class="place-result-media place-result-media-empty"><span aria-hidden="true">${categoryIcon}</span><small>No verified place photo yet.<br>Loop member photos can fill this in.</small></div>`;return `<button class="card place place-result-card" onclick="openSearchPlace(this)" data-place-id="${esc(placeId)}" data-guide-source-id="${esc(x.place_id||'')}" data-source-key="${esc(window.LoopAttribution?.placeKey(x)||'')}" data-source-category="${esc(window.LoopGuide?.categoryFor(currentCategory,q.value)||'')}" data-name="${esc(name)}" data-category="${esc(categoryLabel)}" data-address="${esc(fullAddress)}" data-photo="${esc(photo)}" data-photo-source="${esc(photoSource)}" data-photo-gallery="${esc(photoGallery)}" data-match-note="${esc(matchNote)}">${media}<div class="place-result-body"><div class="place-result-head"><span class="place-result-category"><span class="place-result-category-icon" aria-hidden="true">${categoryIcon}</span>${esc(categoryLabel)}</span><span class="place-result-new">New</span></div><h3>${esc(name)}</h3>${distance?`<div class="place-result-distance">${distance}</div>`:''}<div class="place-result-location">${esc(shortAddress||'Location details available')}</div>${matchNote?`<div class="place-result-match">${loopUiIcon('info')} ${esc(matchNote)}</div>`:''}${x.loop_guide_matched?`<div class="place-result-match">${loopUiIcon('sparkle')} Loop Guide: ${esc(x.loop_guide_reason)}</div>`:''}<div class="place-result-rating"><span class="loop-source" data-loop-source-key="${esc(window.LoopAttribution?.placeKey(x)||'')}"><small class="loop-source-empty">Place listing · no member recommendation yet</small></span><span class="place-result-arrow" aria-hidden="true">›</span></div></div></button>`}).join('');window.LoopAttribution?.hydrateTargets(results);const scopeCopy='within '+radiusMiles+' miles';const interpretedPrefix=meta.interpretedAs?'<b>Loop understood: '+esc(meta.interpretedAs)+'</b> · '+(meta.searchQualifiers||[]).map(esc).join(' · ')+' · ':'';const attribution=esc(meta.attribution||'Place data © OpenStreetMap contributors; photos © Wikimedia Commons when available.');if(relatedCount&&directCount===0)statusEl.innerHTML=interpretedPrefix+'Loop found '+items.length+' related option'+(items.length===1?'':'s')+' '+scopeCopy+'. <b>Requested cuisine or service is not fully confirmed—verify before visiting.</b> <span style="opacity:.8">'+attribution+'</span>';else statusEl.innerHTML=interpretedPrefix+items.length+' place match'+(items.length===1?'':'es')+' '+scopeCopy+(relatedCount?' · '+relatedCount+' related fallback'+(relatedCount===1?'':'s'):'')+'. <span style="opacity:.8">'+attribution+'</span>'}
+    function renderNoPlaceMatches(term,scope,data={}){showMapResults([],activePlaceSearch);results.classList.remove('loop-watch-results');const area=activePlaceSearch?.areaLabel||getProfile().location||'your current area',next=data.nextScope||null,radiusMiles=Number(data.radiusMiles)||preferredLoopRadius();const localCopy=scope==='local'?`Loop could not verify a matching listing for <b>“${esc(term)}”</b> within <b>${radiusMiles} miles</b> of <b>${esc(area)}</b> using its current place data.`:`Loop has not verified a listing for <b>“${esc(term)}”</b> in ${placeScopeName(scope,radiusMiles)}.`;const action=next?`<button class="primary" type="button" onclick="expandPlaceSearch()">${next==='expanded'?'Expand my Loop':'Search a wider area'}</button>`:'<button class="secondary" type="button" onclick="q.focus()">Try another search</button>';results.innerHTML=`<article class="content-rec"><span class="content-kind">${loopUiIcon('search')} Search coverage</span><h3>No listing verified yet</h3><p class="why-fit">${localCopy}</p><p class="content-meta"><b>That does not mean the business does not exist.</b> Loop's place index is still growing, and some businesses have missing cuisine tags.${next?' Expanding the area may reveal more listings.':''}</p><div style="margin-top:14px">${action}</div></article>`;statusEl.textContent=(data.interpretedAs?'Loop interpreted your request as '+data.interpretedAs+'. ':'')+'No verified listings from the current place-data provider.'}
     function preferredLoopRadius(){return Math.max(30,Math.min(100,Number(getProfile().loopRadiusMiles)||30))}async function searchAt(term,lat,lon,scope='local'){activePlaceSearch={term,lat,lon,scope,category:currentCategory,nextScope:null,radiusMiles:preferredLoopRadius(),areaLabel:(selectedMapCenter&&!window.Loop2Discovery?.isAuto())?'selected map area':'your current location'};statusEl.textContent=scope==='local'?'Searching your '+preferredLoopRadius()+'-mile Loop…':'Expanding your Loop by 10 miles…';const url='/api/places?q='+encodeURIComponent(term)+'&lat='+encodeURIComponent(lat)+'&lon='+encodeURIComponent(lon)+'&scope='+encodeURIComponent(scope)+'&category='+encodeURIComponent(currentCategory)+'&baseRadius='+encodeURIComponent(preferredLoopRadius());const r=await fetch(url,{headers:{Accept:'application/json'}});const data=await r.json().catch(()=>({}));if(!r.ok)throw new Error(data.error||'search');const items=Array.isArray(data.items)?data.items:[];activePlaceSearch.nextScope=data.nextScope||null;activePlaceSearch.radiusMiles=Number(data.radiusMiles)||preferredLoopRadius();if(!items.length){renderNoPlaceMatches(term,scope,data);return}render(items,{interpretedAs:data.interpretedAs||'',searchQualifiers:data.searchQualifiers||[],scope:data.scope||scope,radiusMiles:data.radiusMiles||preferredLoopRadius(),directCount:data.directCount||0,relatedCount:data.relatedCount||0,attribution:data.attribution||''})}
     function expandPlaceSearch(){if(!activePlaceSearch)return;const next=activePlaceSearch.nextScope;if(!next)return;searchAt(activePlaceSearch.term,activePlaceSearch.lat,activePlaceSearch.lon,next).catch(err=>{console.error('Loop expanded place search',err);statusEl.textContent='The expanded search is temporarily unavailable. Please try again.'})}
     let voiceRecognition=null,voiceListening=false,voiceCaptured=false,voiceHadError=false;
@@ -1668,7 +1656,7 @@
       if(place.experience)items.push({text:place.experience,author:place.author,rating:place.score,label:'Example experience'});
       document.getElementById('placeExperiences').innerHTML=items.map(x=>`<article class="experience-card"><b>${esc(x.author)}</b><span class="meta"> · ${esc(x.rating)}/10</span><p>${esc(x.text)}</p><span class="confirm">${esc(x.label)}</span></article>`).join('');
     }
-    function getSaved(){return isProfileMode()?readList('loopSaved'):[]}function toggleSave(id,button){if(!requireProfile('save places'))return;if(!id||!places[id])return;const saved=getSaved(),index=saved.indexOf(id),adding=index<0;if(adding)saved.push(id);else saved.splice(index,1);writeList('loopSaved',saved);syncSaveButtons();renderSaved();notify(adding?'Saved to your places':'Removed from saved places')}function syncSaveButtons(){const saved=getSaved(),active=saved.includes(currentPlace);['detailSave','profileSave'].forEach(id=>{const button=document.getElementById(id);if(button)button.textContent=active?'♥ Saved':'♡ '+(id==='profileSave'?'Save place':'Save')});document.querySelectorAll('[data-place]').forEach(card=>{const button=card.querySelector('.feedback-row button:last-child');if(button)button.textContent=saved.includes(card.dataset.place)?'♥ Saved':'♡ Save'})}
+    function getSaved(){return isProfileMode()?readList('loopSaved'):[]}function toggleSave(id,button){if(!requireProfile('save places'))return;if(!id||!places[id])return;const saved=getSaved(),index=saved.indexOf(id),adding=index<0;if(adding)saved.push(id);else saved.splice(index,1);writeList('loopSaved',saved);syncSaveButtons();renderSaved();notify(adding?'Saved to your places':'Removed from saved places')}function syncSaveButtons(){const saved=getSaved(),active=saved.includes(currentPlace);['detailSave','profileSave'].forEach(id=>{const button=document.getElementById(id);if(button)button.innerHTML=loopUiIcon('heart',active?'loop-icon-solid':'')+(active?' Saved':' '+(id==='profileSave'?'Save place':'Save'))});document.querySelectorAll('[data-place]').forEach(card=>{const button=card.querySelector('.feedback-row button:last-child');if(button)button.innerHTML=loopUiIcon('heart',saved.includes(card.dataset.place)?'loop-icon-solid':'')+(saved.includes(card.dataset.place)?' Saved':' Save')})}
     function showSaved(){if(!requireProfile('saved places'))return;closeMenu();hidePrimaryViews();savedPage.classList.add('active');setActiveNav('navExplore');renderSaved();scrollTo(0,0)}function renderSaved(){const ids=getSaved().filter(id=>places[id]),list=document.getElementById('savedList');list.innerHTML=ids.length?ids.map(id=>`<article class="saved-item"><div><h3>${esc(places[id].name)}</h3><span class="meta">${esc(places[id].category)} · Loop Rating ${esc(places[id].score)}</span></div><button class="edit" onclick="showPlace('${id}')">View</button></article>`).join(''):'<div class="saved-empty"><h2>No saved places yet</h2><p>Tap Save on a feed card or place profile to build your shortlist.</p><button class="primary" onclick="showHome()">Explore your Loop</button></div>'}
     function localInteractionCount(){let count=getCommunityLikes().length;for(let i=0;i<localStorage.length;i++)if(String(localStorage.key(i)||'').startsWith('loopReaction-'))count++;const replies=getCommunityReplies();for(const list of Object.values(replies))count+=Array.isArray(list)?list.length:0;return count}
     function localReputationSnapshot(){const reviews=readList('loopExperiences').length,posts=getCommunityPosts(),recommendations=posts.filter(p=>['Recommendation','Local find','Entertainment'].includes(p.topic)).length,communityPosts=Math.max(0,posts.length-recommendations),replies=Object.values(getCommunityReplies()).reduce((n,list)=>n+(Array.isArray(list)?list.length:0),0),interactions=getCommunityLikes().length+(()=>{let n=0;for(let i=0;i<localStorage.length;i++)if(String(localStorage.key(i)||'').startsWith('loopReaction-'))n++;return n})();const points=Math.min(100,reviews*6+recommendations*4+communityPosts*2+replies+interactions),score=Math.round(points)/10;return{score,points,breakdown:{review:reviews,recommendation:recommendations,community_post:communityPosts,reply:replies,interaction:interactions}}}
@@ -1694,7 +1682,7 @@
       helper.updateMeter(get('reputationProgressMeter'),get('reputationProgressBar'),model);
       const starCount=Math.max(0,Math.min(5,Math.round(score/2)));
       hide('reputationStars',model.beginner);
-      set('reputationStars',model.beginner?'':'★'.repeat(starCount)+'☆'.repeat(5-starCount));
+      if(get('reputationStars'))get('reputationStars').innerHTML=model.beginner?'':loopUiIcon('star','loop-icon-solid').repeat(starCount)+loopUiIcon('star').repeat(5-starCount);
       get('reputationStars')?.setAttribute('aria-label',starCount+' of 5 reputation stars');
       set('reputationNext',model.nextLevel
         ?(model.beginner?'Share a useful recommendation in a community you’ve joined to get started.':'Keep sharing useful recommendations and helpful replies.')
@@ -1722,7 +1710,7 @@
     function getCommunityReplies(){try{return JSON.parse(localStorage.getItem(COMMUNITY_REPLIES_KEY))||{}}catch{return{}}}
     function getCommunityLikes(){return readList(COMMUNITY_LIKES_KEY)}
     function communityHotScore(post,replies,likes,currentRep){const postReplies=(replies[post.id]||[]).length,appreciations=Number(post.baseAppreciations||0)+(likes.includes(post.id)?1:0),rep=Number(post.reputation??currentRep)||0,ageHours=Math.max(0,(Date.now()-Number(post.createdAt||Date.now()))/3600000),recency=Math.max(0,8-ageHours);return appreciations*2+postReplies*3+rep+recency}
-    function renderCommunity(){if(!isProfileMode())return;const profileData=getProfile(),currentRep=Number(profileData.reputationScore)||localReputationSnapshot().score,posts=[...getCommunityPosts().map(p=>({...p,reputation:currentRep})),...communitySeedPosts],replies=getCommunityReplies(),likes=getCommunityLikes();let filtered=[...posts];if(communityFilter==='Hot')filtered.sort((a,b)=>communityHotScore(b,replies,likes,currentRep)-communityHotScore(a,replies,likes,currentRep));else if(communityFilter==='New')filtered.sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0));else if(communityFilter!=='All')filtered=filtered.filter(p=>p.topic===communityFilter);document.getElementById('communityFeed').innerHTML=filtered.map(p=>{const postReplies=replies[p.id]||[],liked=likes.includes(p.id),rep=Math.max(0,Math.min(10,Number(p.reputation??currentRep)||0)),appreciations=Number(p.baseAppreciations||0)+(liked?1:0);return `<article class="community-post"><div class="community-post-head"><span class="community-post-avatar">${esc(initialsFor(p.author))}</span><span><b>${esc(p.author)}</b><small>${esc(p.area||profileData.location||'Your Loop')} · ${esc(p.topic)}</small></span><span class="community-post-signals"><span class="community-reputation">◎ Rep ${rep.toFixed(1)}</span><span class="community-topic">${esc(p.topic)}</span></span></div><div class="community-post-body">${esc(p.text)}${p.sample?'<div class="community-sample">Sample community post for the Alpha preview</div>':''}</div>${postReplies.length?`<div class="community-replies">${postReplies.map(r=>`<div class="community-reply"><b>${esc(r.author)}</b>${esc(r.text)}</div>`).join('')}</div>`:''}<div class="community-actions"><button class="${liked?'selected':''}" onclick="toggleCommunityLike('${p.id}')">♡ ${liked?'Appreciated':'Appreciate'} · ${appreciations}</button><button onclick="openCommunityReply('${p.id}')">💬 Reply${postReplies.length?' · '+postReplies.length:''}</button></div></article>`}).join('')||'<div class="profile-empty">No posts in this view yet. Start the conversation.</div>'}
+    function renderCommunity(){if(!isProfileMode())return;const profileData=getProfile(),currentRep=Number(profileData.reputationScore)||localReputationSnapshot().score,posts=[...getCommunityPosts().map(p=>({...p,reputation:currentRep})),...communitySeedPosts],replies=getCommunityReplies(),likes=getCommunityLikes();let filtered=[...posts];if(communityFilter==='Hot')filtered.sort((a,b)=>communityHotScore(b,replies,likes,currentRep)-communityHotScore(a,replies,likes,currentRep));else if(communityFilter==='New')filtered.sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0));else if(communityFilter!=='All')filtered=filtered.filter(p=>p.topic===communityFilter);document.getElementById('communityFeed').innerHTML=filtered.map(p=>{const postReplies=replies[p.id]||[],liked=likes.includes(p.id),rep=Math.max(0,Math.min(10,Number(p.reputation??currentRep)||0)),appreciations=Number(p.baseAppreciations||0)+(liked?1:0);return `<article class="community-post"><div class="community-post-head"><span class="community-post-avatar">${esc(initialsFor(p.author))}</span><span><b>${esc(p.author)}</b><small>${esc(p.area||profileData.location||'Your Loop')} · ${esc(p.topic)}</small></span><span class="community-post-signals"><span class="community-reputation">${loopUiIcon('star')} Rep ${rep.toFixed(1)}</span><span class="community-topic">${esc(p.topic)}</span></span></div><div class="community-post-body">${esc(p.text)}${p.sample?'<div class="community-sample">Sample community post for the Alpha preview</div>':''}</div>${postReplies.length?`<div class="community-replies">${postReplies.map(r=>`<div class="community-reply"><b>${esc(r.author)}</b>${esc(r.text)}</div>`).join('')}</div>`:''}<div class="community-actions"><button class="${liked?'selected':''}" onclick="toggleCommunityLike('${p.id}')">${loopUiIcon('heart',liked?'loop-icon-solid':'')} ${liked?'Appreciated':'Appreciate'} · ${appreciations}</button><button onclick="openCommunityReply('${p.id}')">${loopUiIcon('message')} Reply${postReplies.length?' · '+postReplies.length:''}</button></div></article>`}).join('')||'<div class="profile-empty">No posts in this view yet. Start the conversation.</div>'}
     function filterCommunity(topic,button){communityFilter=topic;document.querySelectorAll('.community-filter-row button').forEach(b=>b.classList.remove('on'));if(button)button.classList.add('on');renderCommunity()}
     function openCommunityPost(){if(!requireProfile('Loop Community'))return;document.getElementById('communityPostText').value='';document.getElementById('communityPostDialog').showModal()}
     function submitCommunityPost(event){event.preventDefault();const textValue=document.getElementById('communityPostText').value.trim(),topic=document.getElementById('communityTopic').value;if(!communityTextAllowed(textValue)){notify('That post needs different wording before it can be shared.');return}const data=getProfile(),posts=getCommunityPosts(),id='post-'+Date.now();posts.unshift({id,author:data.name||'Loop member',area:data.location||'Your Loop',topic,text:textValue,createdAt:Date.now()});writeList(COMMUNITY_POSTS_KEY,posts.slice(0,40));const repType=['Recommendation','Local find','Entertainment'].includes(topic)?'recommendation':'community_post';recordReputationEvent(repType,id,topic.toLowerCase().replace(/\s+/g,'-'));updateReputationUi();document.getElementById('communityPostDialog').close();communityFilter='Hot';document.querySelectorAll('.community-filter-row button').forEach((b,i)=>b.classList.toggle('on',i===0));renderCommunity();notify(repType==='recommendation'?'Recommendation shared — reputation progress updated':'Shared with your Loop')}
@@ -1990,6 +1978,7 @@
       const initialView=new URLSearchParams(location.search).get('view');
       if(initialView==='profile')showProfile();else if(initialView==='explore')showExplore();else if(initialView==='messages')showMessenger();else if(initialView==='activity'||initialView==='notifications')showNotifications();else if(initialView==='community')showCommunity();else if(initialView==='how')showHowLoopWorks();else if(initialView==='guidelines')showCommunityGuidelines();else if(initialView==='support')showContactSupport();
     }
+    window.LoopIcons?.hydrate();
     applyLoopCategoryIcons();
     initializeLoopApp();
   </script>

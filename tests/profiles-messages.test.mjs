@@ -67,7 +67,7 @@ test('in-app notices and installed app updates include new files',()=>{
 });
 
 test('Profile has a single bottom navigation entry and drawer uses the saved member avatar',()=>{
-  assert.match(html,/<button id="navYou" onclick="showProfile\(\)">\s*<span class="nav-icon">☺<\/span><span>Profile<\/span>/);
+  assert.match(html,/<button id="navYou" onclick="showProfile\(\)">\s*<span class="nav-icon" data-loop-icon="user" aria-hidden="true"><\/span><span>Profile<\/span>/);
   assert.doesNotMatch(html,/<span class="mi">☺<\/span>Profile & Reputation<\/button>/);
   assert.match(html,/function syncDrawerAvatar\(element,profile\)/);
   assert.match(html,/syncDrawerAvatar\(drawerAvatar,data\)/);

@@ -49,7 +49,7 @@
     banner.id='loop2DiscoveryBanner';
     banner.hidden=true;
     banner.setAttribute('aria-live','polite');
-    banner.innerHTML='<div class="loop2-discovery-copy"><span class="loop2-discovery-spark" aria-hidden="true">✦</span>'+
+    banner.innerHTML='<div class="loop2-discovery-copy"><span class="loop2-discovery-spark" aria-hidden="true">'+(window.LoopIcons?.svg('sparkle')||'')+'</span>'+
       '<div><strong id="loop2DiscoveryTitle">Discovery made for you</strong>'+
       '<p id="loop2DiscoveryDetails"></p></div></div>'+
       '<button type="button" class="loop2-tune" id="loop2DiscoveryCustomize">Customize</button>';

@@ -1,0 +1,15 @@
+.loop-line-icon{display:inline-block;width:1.05em;height:1.05em;flex:none;vertical-align:-.14em;stroke:currentColor;fill:none}
+.loop-line-icon.loop-category-svg{width:25px;height:25px}
+.loop-icon-solid{fill:currentColor;stroke:currentColor}
+.mi .loop-line-icon,.home-search-icon .loop-line-icon,.settings-icon .loop-line-icon,.community-teaser-icon .loop-line-icon,.notification-title-icon .loop-line-icon,.update-icon .loop-line-icon{width:20px;height:20px}
+.c1-interest-icon .loop-line-icon{width:23px;height:23px}
+.c1-pill .loop-line-icon,.loop-overview-chip .loop-line-icon{width:16px;height:16px;vertical-align:-3px}
+.c1-tabs button .loop-line-icon,.c1-post-actions button .loop-line-icon,.loop-watch-provider .loop-line-icon{width:15px;height:15px;vertical-align:-3px;margin-right:3px}
+.c1-post-head small .loop-line-icon{width:13px;height:13px;vertical-align:-2px}
+.c1-release-card strong .loop-line-icon{width:19px;height:19px;margin-right:4px}
+.loop-profile-community-choice>span:first-child .loop-line-icon{width:19px;height:19px}
+.nav-icon .loop-line-icon{width:24px;height:24px}
+.category-context-icon .loop-line-icon{width:32px;height:32px}
+.place-result-category-icon .loop-line-icon{width:15px;height:15px}
+.place-result-media-empty .loop-line-icon{width:28px;height:28px}
+.reputation-stars .loop-line-icon{margin-right:2px;width:18px;height:18px}
