@@ -18,7 +18,7 @@ test('world map has accessible explicit search-center and GPS controls', () => {
   assert.match(html, /onclick="useMapCenter\(\)"/);
   assert.match(html, /onclick="useDeviceArea\(\)"/);
   assert.match(html, /selectedMapCenter=\{lat:center\.lat,lon:center\.lng\}/);
-  assert.match(html, /searchAt\(term,selectedMapCenter\.lat,selectedMapCenter\.lon,'local'\)/);
+  assert.match(html, /searchAt\(term,selectedMapCenter\.lat,selectedMapCenter\.lon,'local','map'\)/);
   assert.match(html, /https:\/\/tiles\.openfreemap\.org\/styles\/positron/);
   assert.match(html, /https:\/\/tiles\.openfreemap\.org\/styles\/liberty/);
   assert.match(html, /maplibregl\.Map/);

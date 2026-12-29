@@ -1,0 +1,40 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Loop · Distance on local picks</title><link rel="stylesheet" href="/loop2/home-feed.css">
+<style>
+body{margin:0;background:#e5f0e5;color:#163f2c;font:1rem system-ui,sans-serif}
+main{max-width:680px;margin:auto;padding:24px 15px}.brand{margin:0;font-size:2.1rem;letter-spacing:-.07em;font-weight:900}
+h1{margin:4px 0 7px;font-size:1.58rem}p{margin:0 0 13px;font-size:.88rem;line-height:1.45}
+#origin{display:flex;gap:5px;flex-wrap:wrap;margin:0 0 11px}
+#origin button[aria-pressed=true]{background:#f9e2a0;color:#193b2a;border-color:#ac8c46}
+.entry{padding:12px;border:1px solid #bad2bf;border-radius:14px;background:white;margin:6px 0}
+.entry h2{margin:3px 0 6px;font-size:1rem}.tag{font-size:.7rem;color:#446550;font-weight:800}
+</style></head><body><main>
+<p class="brand">Loop</p><h1>How far away is it?</h1>
+<p>Sample distances for review only. Loop doesn’t request your location on this page. Mileage is straight-line, not driving distance or time.</p>
+<section class="loop-tonight" aria-label="Sample local picks">
+<div id="origin" role="group" aria-label="Distance origin">
+<button type="button" class="loop-tonight-action" data-origin="device">My location</button>
+<button type="button" class="loop-tonight-action" data-origin="map">Map center</button>
+</div><div id="examples" aria-live="polite"></div>
+</section></main>
+<script src="/loop2/local-distance.js"></script><script>
+const data=[
+  ['Close example', {loop_distance_miles:1.4},{loop_distance_miles:17.8}],
+  ['Farther example',{loop_distance_miles:24.6},{loop_distance_miles:2.7}],
+  ['City-level listing',{loop_distance_miles:null,loop_geo_precision:'city'},{loop_distance_miles:null,loop_geo_precision:'city'}]
+];
+const buttons=[...document.querySelectorAll('#origin button')];
+function show(origin){
+  for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.origin===origin));
+  document.querySelector('#examples').replaceChildren(...data.map(([title,a,b])=>{
+    const distance=LoopLocalDistance.place(origin==='map'?b:a,origin);
+    const card=document.createElement('article');card.className='entry';
+    const tag=document.createElement('span');tag.className='tag';tag.textContent=distance.near?'Near you':'Local listing';
+    const name=document.createElement('h2');name.textContent=title;
+    const text=document.createElement('span');text.className='loop-distance-label';text.textContent=distance.text;
+    card.append(tag,name,text);return card;
+  }));
+}
+for(const button of buttons)button.onclick=()=>show(button.dataset.origin);
+show('device');
+</script></body></html>

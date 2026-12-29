@@ -36,3 +36,8 @@
 .content-rec .loop-source-empty{font-weight:700}
 .loop-community-match{display:block;margin:3px 0}
 .loop-recommend-button{margin-top:10px}
+
+/* Mileage remains visible at a glance, even when the address is long. */
+.loop-distance-label{display:block;width:max-content;max-width:100%;padding:2px 5px;border-radius:6px;background:#ecf5ed;color:#204e38;font-size:.72rem;font-weight:800;white-space:normal}
+.loop-detail-distance{display:inline-flex;margin:6px 0;padding:4px 9px;border-radius:8px;background:#edf7eb;color:#12432d;font-size:.82rem;font-weight:800}
+.loop-detail-distance[hidden]{display:none}

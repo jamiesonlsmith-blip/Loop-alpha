@@ -103,7 +103,7 @@
       const place=item.place;
       root.openSearchPlace({dataset:{name:item.title,category:labels[item.category],
         sourceKey:item.key,sourceCategory:item.category,placeId:clean(place.place_id||place.osm_id||item.title).replace(/[^a-zA-Z0-9_-]+/g,'-'),
-        guideSourceId:clean(place.place_id),address:item.detail,photo:place.loop_user_photo_url||place.loop_photo_url||'',
+        guideSourceId:clean(place.place_id),address:item.detail,distanceLabel:item.distance?.text||'',photo:place.loop_user_photo_url||place.loop_photo_url||'',
         photoSource:place.loop_photo_source_url||'',photoGallery:place.loop_photo_gallery_url||'',matchNote:place.loop_match_note||''}});
       return;
     }
@@ -145,7 +145,8 @@
       icon.innerHTML=root.loopCategoryIconSvg?.(item.category)||'';
       const copy=el('span','loop-tonight-card-copy');
       copy.append(el('span','loop-tonight-category',labels[item.category]),el('strong','loop-tonight-name',item.title),
-        el('small','loop-tonight-source',(item.post?item.meta:item.source+(item.meta?' · '+item.meta:''))||''));
+        el('small','loop-tonight-source',(item.post&&!item.distance?item.meta:item.source+(item.meta?' · '+item.meta:''))||''));
+      if(item.distance?.text)copy.append(el('small','loop-distance-label',item.distance.text));
       if(item.post){
         const byline=el('span','loop-source');root.LoopAttribution?.setAttribution(byline,item.post);copy.append(byline);
       }
@@ -161,9 +162,10 @@
   function locate(interactive){
     if(!root.navigator.geolocation||locationPending)return;
     locationPending=true;
+    const viewer=authUser()?.id||'';
     root.navigator.geolocation.getCurrentPosition(position=>{
       locationPending=false;
-      if(!root.isProfileMode?.())return;
+      if(!root.isProfileMode?.()||(authUser()?.id||'')!==viewer)return;
       coords={lat:position.coords.latitude,lon:position.coords.longitude};
       refresh(true);
     },()=>{
@@ -183,12 +185,15 @@
     if(!response.ok)throw new Error('Nearby picks unavailable');
     const payload=await response.json();
     const direct=(Array.isArray(payload.items)?payload.items:[]).filter(p=>p.loop_match_type==='direct');
-    return guide.rankPlaces(direct,prefs,category,plan.query,{},{}).slice(0,5).map((place,index)=>({
-      category,kind:'place',place,key:root.LoopAttribution?.placeKey(place),title:clean(place.loop_name||place.name),
-      source:plan.personalized&&place.loop_guide_matched?'Near you · matches your tastes':'Near you',
-      detail:clean(place.loop_full_address||place.display_name||place.loop_short_address),
-      meta:clean(place.loop_short_address),score:26+(place.loop_guide_matched?5:0)-index/10
-    }));
+    return guide.rankPlaces(direct,prefs,category,plan.query,{},{}).slice(0,5).map((place,index)=>{
+      const distance=root.LoopLocalDistance?.place(place,'device');
+      return {
+        category,kind:'place',place,distance,key:root.LoopAttribution?.placeKey(place),title:clean(place.loop_name||place.name),
+        source:distance?.near?'Near you':plan.personalized&&place.loop_guide_matched?'Matches your tastes':'Local listing',
+        detail:clean(place.loop_full_address||place.display_name||place.loop_short_address),
+        meta:clean(place.loop_short_address),score:26+(place.loop_guide_matched?5:0)-index/10
+      };
+    });
   }
   function timed(promise,ms){
     let timer;
