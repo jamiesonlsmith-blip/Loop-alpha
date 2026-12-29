@@ -302,6 +302,7 @@
 <link rel="stylesheet" href="/loop2/discovery-ui.css">
 <link rel="stylesheet" href="/loop2/home-feed.css">
 <link rel="stylesheet" href="/loop2/watch-picks.css">
+<link rel="stylesheet" href="/loop2/featured-categories.css">
 </head>
 <body>
   <div id="loopWallpaper" class="loop-wallpaper active" aria-hidden="true"></div>
@@ -426,12 +427,18 @@
 <div class="section-head home-category-head">
 <div>
 <h2>Explore your Loop</h2>
-<p>Tap a category and Loop starts discovering places for your tastes.</p>
+<p>Start with something to watch or somewhere to eat.</p>
 </div>
 </div>
 
-<div id="homeCategoryGrid" class="category-grid">
+<div id="homeCategoryGrid" class="loop-launch-categories">
+  <div class="category-grid loop-featured-categories" aria-label="Featured categories">
+<button class="category-tile movies" onclick="openCategory('movies')"><span>▶</span><b>Movies &amp; TV</b><small>What should you watch?</small></button>
 <button class="category-tile food" onclick="openCategory('restaurants')"><span>🍽</span><b>Restaurants</b><small>Food, drinks &amp; date nights</small></button>
+  </div>
+  <details id="homeMoreCategories" class="loop-more-categories">
+    <summary><span>More categories</span><small>8 more</small><span class="loop-more-chevron" aria-hidden="true">⌄</span></summary>
+    <div class="category-grid loop-secondary-categories" aria-label="More categories">
 <button class="category-tile health" onclick="openCategory('medical')"><span>✚</span><b>Medical</b><small>Care, clinics &amp; services</small></button>
 <button class="category-tile parks" onclick="openCategory('parks')"><span>♧</span><b>Parks</b><small>Outdoors &amp; recreation</small></button>
 <button class="category-tile home-services" onclick="openCategory('home-services')"><span>⌂</span><b>Home Services</b><small>Repairs &amp; trusted help</small></button>
@@ -439,8 +446,9 @@
 <button class="category-tile retail" onclick="openCategory('retail')"><span>🛍</span><b>Retail</b><small>Clothes, shoes &amp; shopping</small></button>
 <button class="category-tile travel" onclick="openCategory('travel')"><span>✈</span><b>Travel</b><small>Airlines, rentals &amp; trips</small></button>
 <button class="category-tile fun-games" onclick="openCategory('fun-games')"><span>🎯</span><b>Fun &amp; Games</b><small>Bowling, arcades &amp; activities</small></button>
-<button class="category-tile movies" onclick="openCategory('movies')"><span>▶</span><b>Movies &amp; TV</b><small>What should you watch?</small></button>
 <button class="category-tile music" onclick="openCategory('music')"><span>♫</span><b>Music</b><small>Artists, songs &amp; live music</small></button>
+    </div>
+  </details>
 </div>
 
 <section id="memberCommunityTeaser" class="member-community-teaser" hidden>

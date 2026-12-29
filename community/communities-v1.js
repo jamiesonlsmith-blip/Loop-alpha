@@ -13,6 +13,7 @@
     {id:'movies',name:'Movies & TV',icon:'🎬',hint:'Shows & films'},
     {id:'music',name:'Music',icon:'🎵',hint:'Artists & concerts'}
   ];
+  const featuredCategories=['movies','restaurants'];
   let linkedRecommendation=null;
   const byId=Object.fromEntries(categories.map(c=>[c.id,c]));
   const state={member:null,joined:new Set(),active:'all',tab:'For You',posts:[],replies:[],reactions:[],bookmarks:[],busy:false,loading:false,error:'',ready:false};
@@ -35,7 +36,8 @@
       '<div class="c1-hero-stats"><span id="c1MemberCount">Choose your interests</span><span>Reviews · Recommendations · Reputation</span></div>',
       '</section>',
       '<div class="c1-section-head" id="c1DiscoverTitle"><div><h2>Discover communities</h2><p>Join as many as you like. Your interests shape your feed.</p></div></div>',
-      '<div class="c1-interest-grid" id="c1Interests"></div>',
+      '<div class="c1-interest-grid c1-featured-interests" id="c1Interests" aria-label="Featured communities"></div>',
+      '<details id="c1MoreCommunities" class="loop-more-categories c1-more-interests"><summary><span>More categories</span><small>'+ (categories.length-featuredCategories.length) +' more</small><span class="loop-more-chevron" aria-hidden="true">⌄</span></summary><div class="c1-interest-grid c1-secondary-interests" id="c1SecondaryInterests" aria-label="More communities"></div></details>',
       '<div class="c1-section-head"><div><h2>My Communities</h2><p>Jump between interests or view them together.</p></div><button class="c1-text-action" data-action="manage">Manage interests ↗</button></div>',
       '<div class="c1-mine" id="c1Mine"></div>',
       '<div class="c1-composer"><span id="c1Avatar" class="c1-avatar">◎</span><button data-action="compose">Share a recommendation, question or discovery…</button></div>',
@@ -48,7 +50,7 @@
   }
   function setError(message){state.error=message;document.getElementById('c1Error').innerHTML=message?'<div class="c1-error">'+safe(message)+'</div>':''}
   function renderInterests(){
-    document.getElementById('c1Interests').innerHTML=categories.map(c=>{
+    const renderCard=c=>{
       const joined=state.joined.has(c.id);
       return '<article class="c1-interest'+(joined?' joined':'')+'">' +
         '<span class="c1-interest-icon">'+c.icon+'</span>' +
@@ -56,7 +58,9 @@
         '<button data-action="join" data-category="'+c.id+'" '+(state.busy?'disabled':'')+' aria-label="'+(joined?'Leave ':'Join ')+safe(c.name)+' community">'+(joined?'✓ Joined':'+ Join')+'</button>' +
         '<button data-action="browse" data-category="'+c.id+'" style="background:transparent;color:#46705a;margin-top:0;padding:2px" aria-label="Browse '+safe(c.name)+' posts">Browse posts ›</button>' +
         '</article>';
-    }).join('');
+    };
+    document.getElementById('c1Interests').innerHTML=featuredCategories.map(id=>renderCard(byId[id])).join('');
+    document.getElementById('c1SecondaryInterests').innerHTML=categories.filter(c=>!featuredCategories.includes(c.id)).map(renderCard).join('');
     document.getElementById('c1MemberCount').textContent=state.joined.size+' '+(state.joined.size===1?'community':'communities')+' joined';
     document.getElementById('c1Avatar').textContent=initialsFor(getProfile().name||'Loop member');
   }
