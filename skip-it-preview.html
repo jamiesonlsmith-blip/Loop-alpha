@@ -1,0 +1,51 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><title>Loop · Skip it preview</title>
+<link rel="stylesheet" href="/community/skip-it.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eaf3ed;color:#173b2c;font:16px/1.45 system-ui,sans-serif}
+header{background:#143f30;color:white;padding:14px 20px;display:flex;align-items:center;justify-content:space-between}
+header b{font-size:1.3rem}header small{color:#ffe19a;letter-spacing:.12em;font-weight:800}
+main{max-width:42rem;margin:auto;padding:22px 16px 42px}
+h1,h2,p{margin:5px 0}h1{font-size:1.9rem}h2{font-size:1.25rem}p.hint{color:#416353;font-size:.86rem}
+.panel{background:#f8fbf9;border:1px solid #bdd5c7;border-radius:16px;padding:14px;margin:12px 0}
+ol{margin:8px 0;padding-left:24px}li{padding:5px 0}
+textarea,select{width:100%;max-width:100%;border:1px solid #96b4a1;padding:8px;border-radius:9px;font:inherit;background:white;color:inherit}
+label{display:block;margin-top:7px;font-weight:700}button{margin:8px 6px 0 0}
+.primary{background:#ffdd81;color:#493607;border:1px solid #a68431;border-radius:9px;min-height:44px;padding:7px 11px;font:inherit;font-weight:800;cursor:pointer}
+[hidden]{display:none!important}
+</style></head>
+<body>
+<header><b>Loop</b><small>INTERACTIVE PREVIEW</small></header>
+<main>
+<h1>Say “Skip it”</h1>
+<p class="hint">Try the firsthand review and see what changes in your top five. Nothing here is posted, saved, or counted.</p>
+<section class="panel">
+<form id="skipDemo">
+<label for="pick">What did you try?</label><select id="pick"></select>
+<label for="reason">What didn’t work for you?</label>
+<textarea id="reason" minlength="10" maxlength="240" required rows="2" placeholder="What do you wish you’d known?"></textarea>
+<label class="loop-skip-confirm"><input id="tried" type="checkbox" required> I tried this myself.</label>
+<button class="primary" type="submit">Post sample Skip it</button><button class="loop-skip-action" id="resetPreview" type="button">Reset preview</button>
+</form></section>
+<section class="panel" id="card" hidden><h2 id="reviewTitle"></h2><span id="reviewBadge"></span></section>
+<section class="panel"><h2>Tonight in your Loop</h2><ol id="tonight"></ol><p class="hint">A pick you skip comes off your list. Three distinct members in the same community saying “Skip it” also takes it out of the top five.</p></section>
+</main>
+<script src="/loop2/attribution.js"></script><script src="/loop2/watch-catalog.js"></script><script src="/community/skip-it.js"></script>
+<script>
+const $=id=>document.getElementById(id),lookup=new Map();
+const order=['The Killer','Dark Matter','Enola Holmes','Silo','Set It Up','Severance'];
+const picks=order.map((title,i)=>{const item={title,key:LoopAttribution.catalogKey('movies',title),category:'movies',score:50-i};
+  lookup.set(item.key,item);const option=document.createElement('option');option.value=item.key;option.textContent=title;$('pick').append(option);return item;});
+function draw(evidence){$('tonight').replaceChildren(...LoopSkipPreview.applyRanking(picks,evidence).sort((a,b)=>b.score-a.score).slice(0,5).map(item=>{const li=document.createElement('li');li.textContent=item.title;return li;}));}
+$('skipDemo').addEventListener('submit',e=>{e.preventDefault();const item=lookup.get($('pick').value),reason=$('reason').value.trim();
+  if(!item||reason.length<10||!$('tried').checked)return;
+  const row={mine:true,reason,peer_count:0};
+  $('reviewTitle').textContent=item.title;$('card').hidden=false;
+  LoopSkipPreview.renderReason($('reviewBadge'),row);draw(new Map([[LoopSkipPreview.pair(item),row]]));
+});
+$('resetPreview').addEventListener('click',()=>{$('card').hidden=true;$('skipDemo').reset();draw(new Map());});
+draw(new Map());
+</script>
+</body></html>

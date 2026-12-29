@@ -1,3 +1,4 @@
+const {createHash}=require('node:crypto');
 function clean(value, max = 120) {
   return String(value || '').replace(/\s+/g, ' ').trim().slice(0, max);
 }
@@ -35,7 +36,7 @@ async function serviceRequest(path, options = {}) {
     ...options,
     headers: {
       apikey: key,
-      Authorization: 'Bearer ' + key,
+      ...(key.startsWith('sb_secret_')?{}:{Authorization:'Bearer '+key}),
       'Content-Type': 'application/json',
       ...(options.headers || {})
     }
@@ -86,9 +87,15 @@ async function verifyReputationEvidence(userId, eventType, sourceKey) {
   const id = reaction ? sourceKey.slice('community-like:'.length) : sourceKey;
   if (!UUID_PATTERN.test(id)) return null;
 
+  if(eventType==='review'){
+    const post=await fetchEvidence('community_posts',{id,user_id:userId},'category,topic,recommendation_key');
+    if(post?.topic!=='Skip it'||!post.recommendation_key)return null;
+    const digest=createHash('sha256').update(post.category+'\n'+post.recommendation_key).digest('hex');
+    return {category:safeCategory(post.category),sourceKey:'skip-review:'+digest};
+  }
   if (eventType === 'recommendation' || eventType === 'community_post') {
     const post = await fetchEvidence('community_posts', { id, user_id: userId }, 'category,topic');
-    if (!post) return null;
+    if (!post || post.topic==='Skip it') return null;
     const isRecommendation = post.topic === 'Recommendation' || post.topic === 'Local find';
     if (isRecommendation !== (eventType === 'recommendation')) return null;
     return { category: safeCategory(post.category), sourceKey: id };
@@ -199,8 +206,8 @@ module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
 
   try {
-    const auth = clean(req.headers.authorization, 500);
-    const token = auth.toLowerCase().startsWith('bearer ') ? auth.slice(7).trim() : '';
+    const auth=req.headers.authorization||'';
+    const token=/^Bearer \S{1,8192}$/i.test(auth)?auth.slice(7):'';
     const user = await verifyUser(token);
     if (!user) return res.status(401).json({ ok: false, error: 'Sign in to use Loop Reputation.' });
 

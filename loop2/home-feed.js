@@ -45,7 +45,7 @@
       const Watch=root.LoopWatchPicks;
       if(category==='movies'&&Watch&&root.LoopWatchCatalog){
         const watchPrefs=starter?new Set():Watch.tasteTags({tastes},prefs);
-        return Watch.rankPicks(root.LoopWatchCatalog.titles,'',watchPrefs,moviePosts,8).map((item,index)=>({
+        return Watch.rankPicks(root.LoopWatchCatalog.titles,'',watchPrefs,moviePosts,root.LoopWatchCatalog.titles.length).map((item,index)=>({
           category,kind:'catalog',title:item.title,detail:item.reason,meta:item.provider+' · US',
           source:starter?'Starter catalog pick':item.match===null?'Catalog pick':Watch.matchLabel(item)+' · catalog pick',
           key:root.LoopAttribution?.catalogKey(category,item.title),movie:item,post:item.post,
@@ -133,7 +133,10 @@
       if(link)where.append(link);
       dialog.append(where);
     }
-    dialog.append(byline,el('p','',item.detail),buttons);
+    dialog.append(byline,el('p','',item.detail));
+    const caution=el('span');root.LoopSkip?.renderReason(caution,item.skip);if(item.skip)dialog.append(caution);
+    dialog.append(buttons);
+    if(item.key)root.LoopSkip?.addButton(open,{key:item.key,category:item.category,title:item.title,before:()=>dialog.close()});
     dialog.addEventListener('close',()=>dialog.remove(),{once:true});
     doc.body.append(dialog);dialog.showModal();
   }
@@ -149,6 +152,7 @@
       if(item.post){
         const byline=el('span','loop-source');root.LoopAttribution?.setAttribution(byline,item.post);copy.append(byline);
       }
+      if(item.skip){const caution=el('span');root.LoopSkip?.renderReason(caution,item.skip);copy.append(caution);}
       button.append(item.movie&&root.LoopWatchPicks?root.LoopWatchPicks.artNode(item.movie,'loop-tonight-watch-art'):icon,copy,el('span','loop-tonight-chevron','›'));
       button.addEventListener('click',()=>showDetail(item));li.append(button);section.append(li);
     }
@@ -183,7 +187,7 @@
     if(!response.ok)throw new Error('Nearby picks unavailable');
     const payload=await response.json();
     const direct=(Array.isArray(payload.items)?payload.items:[]).filter(p=>p.loop_match_type==='direct');
-    return guide.rankPlaces(direct,prefs,category,plan.query,{},{}).slice(0,5).map((place,index)=>({
+    return guide.rankPlaces(direct,prefs,category,plan.query,{},{}).slice(0,10).map((place,index)=>({
       category,kind:'place',place,key:root.LoopAttribution?.placeKey(place),title:clean(place.loop_name||place.name),
       source:plan.personalized&&place.loop_guide_matched?'Near you · matches your tastes':'Near you',
       detail:clean(place.loop_full_address||place.display_name||place.loop_short_address),
@@ -227,7 +231,9 @@
     const canLocate=Boolean(local.length&&!coords&&root.navigator.geolocation);
     const opts={location:canLocate,communities:Boolean(user&&!joined.length),tastes:useStarter};
     const initial=pickTopFive(catalog,eligible);
-    if((user&&client&&joined.length)||(coords&&local.length))draw(initial,'Finding more picks…',opts);
+    const skipReady=user&&root.LoopSkip?await timed(root.LoopSkip.isEnabled(),2000).catch(()=>false):false;
+    if(token!==generation)return;
+    if(!skipReady&&((user&&client&&joined.length)||(coords&&local.length)))draw(initial,'Finding more picks…',opts);
     const pending=[];
     const watch=root.LoopWatchPicks;
     const movieCommunity=user&&eligible.includes('movies')&&watch&&root.LoopWatchCatalog
@@ -253,7 +259,11 @@
     const [settled,moviePosts]=await Promise.all([Promise.allSettled(pending),movieCommunity]);
     if(token!==generation)return;
     if(moviePosts.size)catalog=catalogCards(contentCatalog(),eligible,guide,prefs,profile.tastes,useStarter,moviePosts);
-    const picks=pickTopFive(catalog.concat(...settled.filter(x=>x.status==='fulfilled').map(x=>x.value)),eligible);
+    const candidates=catalog.concat(...settled.filter(x=>x.status==='fulfilled').map(x=>x.value));
+    const skip=root.LoopSkip;
+    const cautions=skipReady?await timed(skip.evidence(candidates),4500).catch(()=>new Map()):new Map();
+    if(token!==generation)return;
+    const picks=pickTopFive(skipReady?skip.applyRanking(candidates,cautions):candidates,eligible);
     const A=root.LoopAttribution;
     if(A&&user){
       try{

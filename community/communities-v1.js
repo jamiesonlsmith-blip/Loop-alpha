@@ -14,7 +14,7 @@
     {id:'music',name:'Music',hint:'Artists & concerts'}
   ];
   const featuredCategories=['movies','restaurants'];
-  let linkedRecommendation=null;
+  let linkedRecommendation=null, skipComposer=false, skipReady=false;
   const byId=Object.fromEntries(categories.map(c=>[c.id,c]));
   const state={member:null,joined:new Set(),active:'all',tab:'For You',posts:[],replies:[],reactions:[],bookmarks:[],busy:false,loading:false,error:'',ready:false};
   const shell=document.querySelector('#communityPage .community-shell');
@@ -82,8 +82,8 @@
     document.getElementById('c1FeedDescription').textContent=state.active==='all'?'Stories from the interests you follow.':'Posts shared in '+categoryLabel(state.active)+'.';
   }
   function renderTabs(){
-    const tabIcon={'For You':'sparkle',New:'clock',Trending:'trending',Nearby:'pin',Saved:'bookmark'};
-    document.getElementById('c1Tabs').innerHTML=['For You','New','Trending','Nearby','Saved'].map(tab=>
+    const tabIcon={'For You':'sparkle',New:'clock',Trending:'trending',Nearby:'pin',Saved:'bookmark','Skip it':'info'};
+    document.getElementById('c1Tabs').innerHTML=['For You','New','Trending','Nearby',...(skipReady?['Skip it']:[]),'Saved'].map(tab=>
       '<button class="'+(state.tab===tab?'on':'')+'" data-action="tab" data-tab="'+tab+'">'+
       icon(tabIcon[tab])+' '+tab+'</button>'
     ).join('');
@@ -100,6 +100,7 @@
   function selection(){
     const area=homeArea().toLowerCase();
     let posts=state.posts.filter(p=>state.active!=='all'?p.category===state.active:state.joined.has(p.category));
+    if(state.tab==='Skip it')posts=posts.filter(p=>p.topic==='Skip it');
     if(state.tab==='Saved')posts=posts.filter(p=>state.bookmarks.some(b=>b.post_id===p.id));
     if(state.tab==='Nearby')posts=posts.filter(p=>!!area&&!!p.area&&p.area.toLowerCase().trim()===area);
     if(state.tab==='Trending')posts.sort((a,b)=>score(b)-score(a)||new Date(b.created_at)-new Date(a.created_at));
@@ -116,20 +117,21 @@
     }
     const posts=selection();
     if(!posts.length){
-      const saved=state.tab==='Saved',nearby=state.tab==='Nearby';
-      box.innerHTML='<div class="c1-placeholder"><strong>'+(saved?'No saved posts yet':nearby?'Nothing from your home area yet':'Be the first to start the conversation')+
-        '</strong><p>'+(saved?'Tap Save on recommendations worth revisiting.':nearby?'Nearby uses the general home area in your profile, not your live location.':'Real contributions will show here when members share. No made-up reviews or activity counts.')+
+      const saved=state.tab==='Saved',nearby=state.tab==='Nearby',skips=state.tab==='Skip it';
+      box.innerHTML='<div class="c1-placeholder"><strong>'+(skips?'No Skip it reviews yet':saved?'No saved posts yet':nearby?'Nothing from your home area yet':'Be the first to start the conversation')+
+        '</strong><p>'+(skips?'Tried something that missed? Open that pick and choose Say “Skip it”.':saved?'Tap Save on recommendations worth revisiting.':nearby?'Nearby uses the general home area in your profile, not your live location.':'Real contributions will show here when members share. No made-up reviews or activity counts.')+
         '</p><button data-action="'+(state.active!=='all'&&!state.joined.has(state.active)?'join':'compose')+'" '+(state.active!=='all'&&!state.joined.has(state.active)?'data-category="'+state.active+'"':'')+'>'+(state.active!=='all'&&!state.joined.has(state.active)?'Join this community':'Share something useful')+'</button></div>';return;
     }
     box.innerHTML=posts.map(p=>{
       const n=counts(p.id),own=p.user_id===user()?.id,joined=state.joined.has(p.category);
+      const skip=p.topic==='Skip it';
       const replies=n.replies.slice().sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
       return '<article class="c1-post"><div class="c1-post-head"><button type="button" class="loop-contributor" data-loop-member="'+latestId(p.user_id)+'">'+
         '<span class="loop-mini-member" data-loop-member-avatar="'+latestId(p.user_id)+'">'+safe(initialsFor(p.author_name))+'</span>'+
         '<span class="c1-byline"><b>'+safe(p.author_name)+'</b><span class="loop-rep" data-loop-reputation="'+latestId(p.user_id)+'"></span><small>'+categoryIcon(p.category)+' '+safe(categoryLabel(p.category))+
         (p.area?' · '+safe(p.area):'')+' · '+displayDate(p.created_at)+'</small>'+
-        (['Recommendation','Local find'].includes(p.topic)?'<span class="loop-community-match" data-loop-post-source="'+latestId(p.id)+'">Recommended by a Loop member</span>':'')+'</span></button><span class="c1-post-kind">'+safe(p.topic)+'</span></div>'+
-        '<div class="c1-post-body">'+safe(p.content)+'</div>'+
+        (['Recommendation','Local find'].includes(p.topic)?'<span class="loop-community-match" data-loop-post-source="'+latestId(p.id)+'">Recommended by a Loop member</span>':'')+'</span></button><span class="c1-post-kind'+(skip?' loop-skip-tag':'')+'">'+safe(p.topic)+'</span></div>'+
+        '<div class="c1-post-body">'+(skip&&p.skip_title?'<strong class="loop-skip-title">'+safe(p.skip_title)+'</strong>':'')+safe(p.content)+'</div>'+
         (replies.length?'<div class="c1-post-replies">'+replies.map(r=>'<div class="c1-reply"><button type="button" class="loop-reply-author" data-loop-member="'+latestId(r.user_id)+'">'+safe(r.author_name)+'</button>'+safe(r.content)+'</div>').join('')+'</div>':'')+
         '<div class="c1-post-actions"><button class="'+(n.liked?'on':'')+'" data-action="like" data-id="'+latestId(p.id)+'">'+icon('heart',n.liked?'loop-icon-solid':'')+' Helpful · '+n.likes.length+'</button>'+
         '<button data-action="reply" data-id="'+latestId(p.id)+'">'+icon('message')+' Reply · '+n.replies.length+'</button>'+
@@ -154,7 +156,10 @@
     if(!auth||!client){state.ready=false;state.error='Sign in to explore and join real Loop Communities.';draw();return}
     state.loading=true;state.error='';draw();
     try{
-      const queryPosts=fields=>client.from('community_posts').select(fields).order('created_at',{ascending:false}).limit(150);
+      const canSkip=Boolean(await window.LoopSkip?.isEnabled());
+      if(user()?.id!==auth.id)return;
+      skipReady=canSkip;
+      const queryPosts=fields=>client.from('community_posts').select(fields+(skipReady?',skip_title':'')).order('created_at',{ascending:false}).limit(150);
       const results=await Promise.all([
         client.from('community_memberships').select('category').eq('user_id',auth.id),
         window.LoopAttribution?.selectPosts(queryPosts)||queryPosts('id,user_id,author_name,category,topic,content,area,created_at')
@@ -241,6 +246,9 @@
     topic.closest('.field').after(rating);topic.addEventListener('change',updatePostRating);
     const target=document.createElement('p');target.className='panel-note';target.id='loopPostTarget';target.hidden=true;
     rating.after(target);
+    const confirmation=document.createElement('label');confirmation.className='loop-skip-confirm';confirmation.id='loopSkipConfirm';
+    confirmation.hidden=true;confirmation.innerHTML='<input type="checkbox" id="loopSkipTried"> I tried this myself.';
+    document.getElementById('communityPostText').closest('.field').after(confirmation);
     const postBox=document.getElementById('communityPostText');
     postBox.setAttribute('placeholder','Tell people what made this park, restaurant, song, shop or experience worth sharing…');
   }
@@ -253,66 +261,86 @@
     if(!visible)document.getElementById('loopPostRating').value='';
   }
   const originalPost=window.openCommunityPost;
-  function openComposer(target=null){
-    linkedRecommendation=target;composerSupportsRatings=false;
+  function openComposer(target=null,skipping=false){
+    linkedRecommendation=target;skipComposer=skipping;composerSupportsRatings=false;
     const category=document.getElementById('communityPostCategory'),topic=document.getElementById('communityTopic');
     dialogCategory();
     category.disabled=Boolean(target);topic.disabled=Boolean(target);
     if(target){category.value=target.category;topic.value='Recommendation';}
+    topic.closest('.field').hidden=skipping;
+    const dialog=document.getElementById('communityPostDialog'),postBox=document.getElementById('communityPostText');
+    const confirm=document.getElementById('loopSkipConfirm'),tried=document.getElementById('loopSkipTried');
+    confirm.hidden=!skipping;tried.required=skipping;tried.checked=false;
+    dialog.querySelector('h2').textContent=skipping?'Say “Skip it”':'Share with your Loop';
+    dialog.querySelector('.panel-note:not(#loopPostTarget)').textContent=skipping?'Help your Loop decide. Tell them what didn’t work for you.':'Keep it useful: share a discovery or tell your Loop about something worth knowing.';
+    dialog.querySelector('.dialog-actions button.primary').textContent=skipping?'Post Skip it':'Post to my Loop';
+    postBox.maxLength=skipping?240:500;
+    postBox.placeholder=skipping?'What do you wish you’d known? Keep it firsthand.':'Tell people what made this worth sharing…';
+    postBox.closest('.field').querySelector('.meta').textContent=skipping?'10–240 characters · Leave out personal details.':'10–500 characters · Community Guidelines apply';
     const label=document.getElementById('loopPostTarget');label.hidden=!target;
-    label.textContent=target?'Recommending: '+target.title:'';
+    label.textContent=target?(skipping?'Skipping: ':'Recommending: ')+target.title:'';
     document.getElementById('loopPostRating').value='';updatePostRating();originalPost();
     const viewer=user()?.id;
     window.LoopAttribution?.isEnabled().then(enabled=>{
       if(user()?.id!==viewer||!document.getElementById('communityPostDialog').open)return;
-      composerSupportsRatings=enabled;updatePostRating();
+      composerSupportsRatings=!skipping&&enabled;updatePostRating();
     });
   }
   window.openCommunityPost=function(){
     if(!state.joined.size)return notify('Join a community before posting.');
     openComposer();
   };
-  window.openLinkedRecommendation=async function(key,category,title){
+  window.openLinkedRecommendation=async function(key,category,title,mode){
+    const skipping=mode==='skip';
     const A=window.LoopAttribution;
     if(!A?.validKey(key)||!A.knownCategories.has(category))return;
     if(!requireProfile('Loop Community'))return;
     const auth=user(),client=db();
     if(!auth||!client||!(await A.isEnabled()))return notify('Ratings are not available yet.');
+    if(skipping&&!(await window.LoopSkip?.isEnabled()))return notify('Skip it reviews are not available yet.');
     try{
       const result=await client.from('community_memberships').select('category').eq('user_id',auth.id);
       if(user()?.id!==auth.id)return;
       if(result.error)throw result.error;
       state.joined=new Set((result.data||[]).map(row=>row.category));
       if(!state.joined.has(category)){
-        showCommunity();notify('Join '+categoryLabel(category)+' to recommend this pick.');return;
+        showCommunity();notify('Join '+categoryLabel(category)+' to share your take on this pick.');return;
       }
-      openComposer({key,category,title});
+      openComposer({key,category,title},skipping);
     }catch{notify('Could not load your communities. Try again.');}
   };
   window.submitCommunityPost=async function(event){
     event.preventDefault();
     const content=document.getElementById('communityPostText').value.trim();
-    const category=document.getElementById('communityPostCategory').value,topic=document.getElementById('communityTopic').value;
-    if(content.length<10||content.length>500||!communityTextAllowed(content))return notify('Use 10–500 respectful characters.');
+    const category=document.getElementById('communityPostCategory').value,topic=skipComposer?'Skip it':document.getElementById('communityTopic').value;
+    const maximum=skipComposer?240:500;
+    if(content.length<10||content.length>maximum||!communityTextAllowed(content))return notify('Use 10–'+maximum+' respectful characters.');
+    if(skipComposer&&!document.getElementById('loopSkipTried').checked)return notify('Please confirm you tried it yourself.');
     if(!state.joined.has(category))return notify('Join the selected community first.');
     const button=event.target.querySelector('button.primary');button.disabled=true;
     try{
       const A=window.LoopAttribution,viewer=user()?.id,client=db();
       if(!viewer||!client)throw new Error('Sign in first');
       const payload={user_id:viewer,author_name:(getProfile().name||'Loop member').slice(0,120),area:homeArea(),category,topic,content};
-      if(composerSupportsRatings&&A?.ratedTopics.includes(topic)){
+      if(topic==='Skip it'){
+        if(!linkedRecommendation||linkedRecommendation.category!==category||!A?.validKey(linkedRecommendation.key))throw Error('Choose a linked pick');
+        payload.recommendation_key=linkedRecommendation.key;
+        payload.skip_title=Array.from(linkedRecommendation.title).slice(0,140).join('').trim();
+        payload.area='';
+      }else if(composerSupportsRatings&&A?.ratedTopics.includes(topic)){
         const rating=Number(document.getElementById('loopPostRating').value);
         if(A.validStars(rating))payload.rating_stars=rating;
         if(linkedRecommendation&&A.validKey(linkedRecommendation.key)&&linkedRecommendation.category===category)
           payload.recommendation_key=linkedRecommendation.key;
       }else if(linkedRecommendation)throw new Error('Linked recommendations are not enabled');
       const result=await client.from('community_posts').insert(payload).select('id').single();
+      if(topic==='Skip it'&&result.error?.code==='23505'){notify('You already posted Skip it for this pick.');return;}
       if(result.error)throw result.error;
       document.getElementById('communityPostDialog').close();
-      state.active=category;state.tab='New';
+      state.active=category;state.tab=topic==='Skip it'?'Skip it':'New';
       window.dispatchEvent(new Event('loop:recommendations-changed'));
       await loadData();
-      recordReputationEvent(topic==='Recommendation'||topic==='Local find'?'recommendation':'community_post',result.data.id,category);
+      recordReputationEvent(topic==='Skip it'?'review':topic==='Recommendation'||topic==='Local find'?'recommendation':'community_post',result.data.id,category);
       notify('Your post is live in '+categoryLabel(category));
     }catch(e){console.warn(e);notify('Post was not shared. Please try again.')}
     finally{button.disabled=false}
@@ -344,7 +372,7 @@
   };
   window.renderCommunity=function(){
     if(!isProfileMode())return;
-    if(state.member!==user()?.id||!state.ready){state.member=user()?.id||null;state.joined=new Set();state.active='all';loadData()}
+    if(state.member!==user()?.id||!state.ready){state.member=user()?.id||null;skipReady=false;state.joined=new Set();state.active='all';loadData()}
     else {draw();loadData()}
   };
   shell.addEventListener('click',async event=>{
