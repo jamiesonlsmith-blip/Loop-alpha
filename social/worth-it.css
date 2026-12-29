@@ -1,0 +1,20 @@
+.loop-worth-prompt{margin:14px auto;padding:16px 18px;max-width:42rem;border:1px solid #b9d1c4;border-radius:18px;background:#f4f9f5;color:#153729;box-shadow:0 9px 24px #15372913}
+.loop-worth-prompt[hidden],.loop-worth-badge[hidden]{display:none!important}
+.loop-worth-prompt h2{margin:2px 0 7px;font-size:clamp(1.45rem,5vw,2rem);color:inherit}
+.loop-worth-prompt p{margin:5px 0}
+.loop-worth-prompt .loop-worth-kicker{font-size:.72rem;font-weight:800;letter-spacing:.14em;color:#705412}
+.loop-worth-title{font-weight:750;line-height:1.35;overflow-wrap:anywhere}
+.loop-worth-privacy{display:block;color:#405a4e;font-size:.77rem;line-height:1.4;margin:8px 0}
+.loop-worth-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:9px}
+.loop-worth-actions button,.loop-worth-prompt>.loop-worth-text{font:inherit;font-weight:700;border-radius:12px;padding:6px 15px;min-height:44px;cursor:pointer}
+.loop-worth-yes{color:#fff;background:#115839;border:1px solid #115839}
+.loop-worth-no{color:#153729;background:#ffe39d;border:1px solid #c39328}
+.loop-worth-text{color:#285342;background:transparent;border:1px solid #afc6ba}
+.loop-worth-actions button:focus-visible,.loop-worth-prompt>.loop-worth-text:focus-visible,.loop-worth-details summary:focus-visible{outline:3px solid #986200;outline-offset:2px}
+.loop-worth-details{margin-top:6px;font-size:.86rem}
+.loop-worth-details summary{cursor:pointer;color:#285342;padding:6px 0}
+.loop-worth-details input{width:100%;box-sizing:border-box;background:white;color:#153729;border:1px solid #a8beb0;border-radius:10px;padding:9px;font-size:1rem}
+.loop-worth-status{color:#8d311d;font-size:.85rem}
+.loop-worth-status:empty{display:none}
+.loop-worth-badge{display:block;font-size:.76rem;font-weight:750;color:#256044;overflow-wrap:anywhere;margin-top:4px}
+.loop-worth-visually-hidden{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
