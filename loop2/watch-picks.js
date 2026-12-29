@@ -14,6 +14,8 @@
     'crime':['crime','criminal','gangster','mob','mafia'],
     'horror':['horror','scary','spooky'],
     'action':['action','action packed'],
+    'romcom':['romcom','romcoms','rom com','rom coms','romantic comedy','romantic comedies'],
+    'docuseries':['docuseries','docu series','documentary series'],
     'thriller':['thriller','thrillers','suspense','suspenseful'],
     'family':['family','family friendly','kids','kid friendly'],
     'animation':['animation','animated','cartoon'],
@@ -41,15 +43,16 @@
     'teen':['teen','teenage']
   };
   const labels={'sci-fi':'Sci-fi','slow-burn':'Slow burn','dark':'Dark tone','feel-good':'Feel-good',
-    'character-driven':'Character-driven','whodunit':'Whodunit','time travel':'Time travel'};
+    'character-driven':'Character-driven',romcom:'Rom-com',docuseries:'Docuseries','whodunit':'Whodunit','time travel':'Time travel'};
   const display=tag=>labels[tag]||tag.charAt(0).toUpperCase()+tag.slice(1);
   const selectedTag={scifi:'sci-fi',action:'action',comedy:'comedy',crime:'crime',horror:'horror',dark:'dark',
     mystery:'mystery','slow-burn':'slow-burn',thriller:'thriller',family:'family',animation:'animation',
-    drama:'drama','feel-good':'feel-good',supernatural:'supernatural'};
+    drama:'drama','feel-good':'feel-good',supernatural:'supernatural',romcom:'romcom',docuseries:'docuseries'};
   function tagsFromText(text){
     const input=' '+normalize(text)+' ';
     const out=new Set(Object.entries(phrases).filter(([,aliases])=>
       aliases.some(alias=>input.includes(' '+normalize(alias)+' '))).map(([tag])=>tag));
+    if(out.has('romcom')&&!/\b(?:comedy|comedies)\b/.test(input.replace(/romantic comed(?:y|ies)/g,'')))out.delete('comedy');
     if(out.has('dark comedy')&&!/\b(?:dark\s+(?:sci\s*fi|mystery|thriller|tone)|moody|bleak)\b/.test(input))out.delete('dark');
     return out;
   }
@@ -85,10 +88,27 @@
     }).sort((a,b)=>b.score-a.score||
       (b.year-a.year)||a.sortIndex-b.sortIndex).slice(0,limit);
   }
-  const logic={normalize,display,tagsFromText,tasteTags,rank,titleIsQuery};
+  // Community rank can only lift a title that actually fits the search or saved tastes.
+  function communityRank(catalog,term,saved,byKey,keyFor,limit=5){
+    const queryTags=tagsFromText(term);
+    const ranked=rank(catalog,term,saved,catalog.length);
+    const hasTitle=ranked.some(item=>item.matchKind==='Title match');
+    const result=ranked.filter(item=>{
+      if(hasTitle)return item.matchKind==='Title match';
+      if(queryTags.size)return item.keywords.some(tag=>queryTags.has(tag));
+      return !saved.size||item.match>0;
+    }).map(item=>({...item,post:byKey.get(keyFor(item.title))||null}));
+    return result.sort((a,b)=>Number(Boolean(b.post))-Number(Boolean(a.post))).slice(0,limit);
+  }
+  const logic={normalize,display,tagsFromText,tasteTags,rank,titleIsQuery,communityRank};
   if(typeof module!=='undefined'&&module.exports)module.exports=logic;
   if(!root.document)return;
   const doc=root.document;
+  const keyFor=title=>root.LoopAttribution?.catalogKey('movies',title)||'';
+  const rankPicks=(catalog,term,saved,byKey=new Map(),limit=5)=>communityRank(catalog,term,saved,byKey,keyFor,limit);
+  async function loadCommunity(catalog){
+    return await root.LoopAttribution?.postsFor(catalog.map(item=>keyFor(item.title)),{excludeSelf:true,category:'movies'})||new Map();
+  }
   function artNode(item,className=''){
     const wrap=doc.createElement('span');
     wrap.className='loop-watch-art'+(className?' '+className:'');
@@ -135,8 +155,8 @@
       const whereLabel=doc.createElement('span');whereLabel.textContent='Where to watch · US';
       where.append(whereLabel);const provider=watchLink(item);if(provider)where.append(provider);
       const source=doc.createElement('span');source.className='loop-source';
-      source.dataset.loopSourceKey=root.LoopAttribution?.catalogKey('movies',item.title)||'';
-      const fallback=doc.createElement('span');fallback.className='loop-source-empty';fallback.textContent='Loop pick · no member recommendation yet';source.append(fallback);
+      source.dataset.loopSourceKey=keyFor(item.title);
+      root.LoopAttribution?.setAttribution(source,item.post,'Catalog pick · no matching member recommendation shown');
       const button=doc.createElement('button');button.className='secondary loop-recommend-button';button.type='button';
       button.hidden=true;button.style.display='none';button.textContent='Recommend this';
       button.dataset.loopRecommendKey=source.dataset.loopSourceKey;button.dataset.loopRecommendCategory='movies';button.dataset.loopRecommendTitle=item.title;
@@ -145,8 +165,7 @@
       if(index===0){const img=artwork.querySelector('img');if(img){img.loading='eager';img.fetchPriority='high';}}
       card.append(artwork,body);container.append(card);
     });
-    root.LoopAttribution?.hydrateTargets(container);
     root.activateRecommendationButtons?.(container);
   }
-  root.LoopWatchPicks={...logic,artNode,watchLink,matchLabel,render};
+  root.LoopWatchPicks={...logic,artNode,watchLink,matchLabel,rankPicks,loadCommunity,render};
 })(typeof window==='undefined'?globalThis:window);

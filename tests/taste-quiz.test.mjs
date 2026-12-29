@@ -9,7 +9,7 @@ import catalog from '../loop2/watch-catalog.js';
 test('ten forced-choice questions accept only one of two real choices per question',()=>{
   assert.equal(quiz.questions.length,10);
   assert.ok(quiz.questions.every(q=>q.choices.length===2));
-  assert.deepEqual(quiz.questions[0].choices.map(x=>x.label),['Silo','From']);
+  assert.deepEqual(quiz.questions[0].choices.map(x=>x.label),['Horror','Action']);
   assert.equal(quiz.buildProfile(Array(9).fill(0),{},guide),null);
   assert.equal(quiz.buildProfile(Array(10).fill(-1),{},guide),null);
   assert.equal(quiz.buildProfile(Array(10),{},guide),null);
@@ -19,14 +19,17 @@ test('results keep unrelated preferences and change the watch and local discover
   const base=guide.normalize({categories:{restaurants:['steak'],auto:['tires']},preferLocal:true});
   const different=[1,1,1,1,1,1,0,1,1,0];
   const a=quiz.buildProfile(Array(10).fill(0),base,guide),b=quiz.buildProfile(different,base,guide);
-  assert.match(a.tastes,/Dark sci-fi/);
-  assert.match(b.tastes,/Supernatural horror/);
-  assert.equal(guide.discoveryPlan(a.preferenceSettings,'restaurants').query,'burger restaurant');
-  assert.equal(guide.discoveryPlan(b.preferenceSettings,'restaurants').query,'sushi restaurant');
+  assert.match(a.tastes,/Horror, Pasta/);
+  assert.deepEqual(quiz.questions[3].choices.map(x=>x.label),['Rom-com','Docuseries']);
+  assert.deepEqual(quiz.questions[7].choices.map(x=>x.label),['Fish','Steak']);
+  assert.match(b.tastes,/Action, Burgers/);
+  assert.equal(guide.discoveryPlan(a.preferenceSettings,'restaurants').query,'italian restaurant');
+  assert.equal(guide.discoveryPlan(b.preferenceSettings,'restaurants').query,'burger restaurant');
   assert.deepEqual(b.preferenceSettings.categories.auto,['tires']);
   assert.equal(b.preferenceSettings.preferLocal,true);
-  const from=item=>watch.rank(catalog.titles,'',watch.tasteTags(item,item.preferenceSettings))[0].title;
-  assert.notEqual(from(a),from(b));
+  for(const label of ['horror','romcom','action','docuseries'])assert.ok(catalog.titles.filter(x=>x.keywords.includes(label)).length>=2);
+  assert.ok(watch.tasteTags(a,a.preferenceSettings).has('romcom'));
+  assert.ok(watch.tasteTags(b,b.preferenceSettings).has('docuseries'));
   assert.equal(guide.withProfileTastes({},b.tastes).categories.restaurants.includes('lounges'),true);
 });
 

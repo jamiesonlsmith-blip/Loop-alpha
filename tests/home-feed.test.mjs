@@ -50,3 +50,9 @@ test('home feed precedes search and categories and is available to the PWA shell
   assert.match(sw,/\/loop2\/home-feed\.js/);
   assert.match(sw,/\/loop2\/home-feed\.css/);
 });
+
+test('home uses both selected foods for local restaurant discovery, not the drink preference instead',()=>{
+  const plans=home.placePlans(guide,guide.normalize({categories:{restaurants:['italian','dive-bars','seafood']}}),'restaurants');
+  assert.deepEqual(plans.map(x=>x.query),['italian restaurant','seafood restaurant']);
+  assert.equal(home.placePlans(guide,guide.normalize({categories:{restaurants:['burgers','lounges','steak']}}),'restaurants')[1].query,'steakhouse');
+});

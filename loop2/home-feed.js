@@ -18,6 +18,12 @@
     const selected=[...new Set(joined)].filter(k=>Object.hasOwn(labels,k));
     return selected.length?selected:Object.keys(labels).filter(k=>prefs?.categories?.[k]?.length);
   }
+  function placePlans(guide,prefs,category){
+    const primary=guide.discoveryPlan(prefs,category);
+    if(category!=='restaurants')return [primary];
+    const foods=(prefs.categories?.restaurants||[]).filter(id=>['italian','burgers','seafood','steak'].includes(id));
+    return foods.length>1?foods.slice(0,2).map(id=>guide.discoveryPlan({categories:{restaurants:[id]}},category)):[primary];
+  }
   function pickTopFive(items,categories){
     const allowed=new Set(categories),groups=new Map(),seen=new Set(),picks=[];
     for(const item of [...items].sort((a,b)=>b.score-a.score)){
@@ -34,15 +40,16 @@
     }
     return picks;
   }
-  function catalogCards(catalog,categories,guide,prefs,tastes,starter=false){
+  function catalogCards(catalog,categories,guide,prefs,tastes,starter=false,moviePosts=new Map()){
     return categories.flatMap(category=>{
       const Watch=root.LoopWatchPicks;
       if(category==='movies'&&Watch&&root.LoopWatchCatalog){
         const watchPrefs=starter?new Set():Watch.tasteTags({tastes},prefs);
-        return Watch.rank(root.LoopWatchCatalog.titles,'',watchPrefs,8).map((item,index)=>({
+        return Watch.rankPicks(root.LoopWatchCatalog.titles,'',watchPrefs,moviePosts,8).map((item,index)=>({
           category,kind:'catalog',title:item.title,detail:item.reason,meta:item.provider+' · US',
-          source:starter?'Starter pick':item.match===null?'From Movies & TV':Watch.matchLabel(item),
-          key:root.LoopAttribution?.catalogKey(category,item.title),movie:item,score:20+(item.match||0)/7-index/100
+          source:starter?'Starter catalog pick':item.match===null?'Catalog pick':Watch.matchLabel(item)+' · catalog pick',
+          key:root.LoopAttribution?.catalogKey(category,item.title),movie:item,post:item.post,
+          score:(item.post?44:20)+(item.match||0)/7-index/100
         }));
       }
       const selected=prefs?.categories?.[category]||[];
@@ -72,7 +79,7 @@
         score:40+hits*9+(sameArea?6:0)+Math.max(0,6-age/5)};
     });
   }
-  if(typeof module!=='undefined'&&module.exports)module.exports={activeCategories,pickTopFive,catalogCards,communityCards};
+  if(typeof module!=='undefined'&&module.exports)module.exports={activeCategories,pickTopFive,catalogCards,communityCards,placePlans};
   const doc=root.document,section=doc?.getElementById('loopTonightPicks');
   if(!section)return;
   const status=doc.getElementById('loopTonightStatus'),actions=doc.getElementById('loopTonightActions');
@@ -169,8 +176,7 @@
     if(result.error)throw result.error;
     return result.data||[];
   }
-  async function placeCards(category,prefs,signal){
-    const plan=guide.discoveryPlan(prefs,category);
+  async function placeCards(category,prefs,signal,plan){
     const params=new URLSearchParams({q:plan.query,category,scope:'local',
       lat:String(coords.lat),lon:String(coords.lon),baseRadius:String(root.preferredLoopRadius?.()||30)});
     const response=await root.fetch('/api/places?'+params,{headers:{Accept:'application/json'},signal});
@@ -216,35 +222,42 @@
     if(token!==generation)return;
     const categories=activeCategories(joined,prefs);
     const useStarter=!categories.length,eligible=useStarter?starter:categories;
-    const catalog=catalogCards(contentCatalog(),eligible,guide,prefs,profile.tastes,useStarter);
+    let catalog=catalogCards(contentCatalog(),eligible,guide,prefs,profile.tastes,useStarter);
     const local=eligible.filter(category=>nearby.has(category));
     const canLocate=Boolean(local.length&&!coords&&root.navigator.geolocation);
     const opts={location:canLocate,communities:Boolean(user&&!joined.length),tastes:useStarter};
     const initial=pickTopFive(catalog,eligible);
     if((user&&client&&joined.length)||(coords&&local.length))draw(initial,'Finding more picks…',opts);
     const pending=[];
-    if(user&&client&&joined.length){
+    const watch=root.LoopWatchPicks;
+    const movieCommunity=user&&eligible.includes('movies')&&watch&&root.LoopWatchCatalog
+      ?timed(watch.loadCommunity(root.LoopWatchCatalog.titles),4500).catch(()=>new Map())
+      :Promise.resolve(new Map());
+    const postCategories=eligible.filter(category=>category!=='movies'||!watch);
+    if(user&&client&&joined.length&&postCategories.length){
       const query=fields=>client.from('community_posts').select(fields)
-        .in('category',eligible).in('topic',['Recommendation','Local find']).neq('user_id',user.id)
+        .in('category',postCategories).in('topic',['Recommendation','Local find']).neq('user_id',user.id)
         .order('created_at',{ascending:false}).limit(120);
       const A=root.LoopAttribution;
       pending.push(timed(A?readRows(A.selectPosts(query)):readRows(query('id,user_id,author_name,category,topic,content,area,created_at')),6500)
         .then(posts=>communityCards(posts,eligible,guide,prefs,profile.location,user.id)));
     }
     if(coords&&local.length){
-      for(const category of local)pending.push(timed(placeCards(category,prefs,signal),8000));
+      for(const category of local)for(const plan of placePlans(guide,prefs,category))
+        pending.push(timed(placeCards(category,prefs,signal,plan),8000));
     }else if(canLocate&&root.navigator.permissions?.query&&!locationPending){
       root.navigator.permissions.query({name:'geolocation'}).then(permission=>{
         if(permission.state==='granted'&&token===generation&&!coords)locate(false);
       }).catch(()=>{});
     }
-    const settled=await Promise.allSettled(pending);
+    const [settled,moviePosts]=await Promise.all([Promise.allSettled(pending),movieCommunity]);
     if(token!==generation)return;
+    if(moviePosts.size)catalog=catalogCards(contentCatalog(),eligible,guide,prefs,profile.tastes,useStarter,moviePosts);
     const picks=pickTopFive(catalog.concat(...settled.filter(x=>x.status==='fulfilled').map(x=>x.value)),eligible);
     const A=root.LoopAttribution;
     if(A&&user){
       try{
-        const exact=await timed(A.postsFor(picks.map(item=>item.key)),3200);
+        const exact=await timed(A.postsFor(picks.filter(item=>!item.movie).map(item=>item.key)),3200);
         for(const item of picks)if(!item.post&&item.key&&exact.has(item.key))item.post=exact.get(item.key);
       }catch{}
       try{await timed(A.loadPeople(picks.map(item=>item.post).filter(Boolean)),2300);}catch{}

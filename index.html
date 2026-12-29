@@ -1424,7 +1424,7 @@
     };
     function quick(v){const map={restaurant:'restaurants','urgent care':'medical',park:'parks','home services':'home-services',mechanic:'auto',shopping:'retail',travel:'travel'};openCategory(map[v]||'all')}
     function quickContent(kind){openCategory(kind)}
-    function detectContentKind(term){const t=String(term||'').toLowerCase();if(/\b(movie|movies|film|films|show|shows|tv|series|sitcom|thriller|horror|sci-fi|science fiction|gangster|courtroom|watch)\b/.test(t))return'movies';if(/\b(music|song|songs|artist|artists|band|bands|album|albums|r&b|rnb|hip-hop|hip hop|rap|rock|techno|electronic|listen)\b/.test(t))return'music';return''}
+    function detectContentKind(term){const t=String(term||'').toLowerCase();if(/\b(movie|movies|film|films|show|shows|tv|series|sitcom|thriller|horror|rom[ -]?coms?|romantic comed(?:y|ies)|docuseries|documentary series|sci-fi|science fiction|gangster|courtroom|watch)\b/.test(t))return'movies';if(/\b(music|song|songs|artist|artists|band|bands|album|albums|r&b|rnb|hip-hop|hip hop|rap|rock|techno|electronic|listen)\b/.test(t))return'music';return''}
     function inferInterestKind(term){const t=String(term||'').toLowerCase(),contentKind=detectContentKind(t);if(contentKind)return contentKind;if(/\b(restaurant|restaurants|food|brunch|dinner|lunch|breakfast|pizza|sushi|pasta|drinks?)\b/.test(t))return'restaurants';if(/\b(doctor|medical|clinic|dentist|urgent care|pediatric|therapy|health)\b/.test(t))return'medical';if(/\b(park|parks|trail|playground|outdoor|hiking|jogging)\b/.test(t))return'parks';if(/\b(plumber|electrician|handyman|cleaning|home service|ac repair|hvac)\b/.test(t))return'home-services';if(/\b(mechanic|oil change|tire|tires|brake|body shop|car repair)\b/.test(t))return'auto';if(/\b(store|stores|shopping|clothes|clothing|shoes|sneakers|jewelry|furniture|retail)\b/.test(t))return'retail';if(/\b(bowling|arcade|mini golf|go-?kart|roller skating|skating rink|escape room|laser tag|trampoline park|action park|amusement park|fun center|entertainment center)\b/.test(t))return'fun-games';if(/\b(travel|trip|airline|flight|rental car|hotel|airport|vacation|destination)\b/.test(t))return'travel';return''}
     function scoreContentRecommendation(item,term,tastes){const query=String(term||'').toLowerCase(),profile=String(tastes||'').toLowerCase();return item.keywords.reduce((score,key)=>score+(query.includes(key)?4:0)+(profile.includes(key)?1:0),0)}
     function renderContentRecommendations(kind,term){recordInterestSignal(kind);
@@ -1432,16 +1432,29 @@
         const watch=window.LoopWatchPicks,member=isProfileMode();
         const tastes=member?watch.tasteTags(getProfile(),guideSettings()):new Set();
         const query=window.Loop2Discovery?.isInitialPick()?'':term;
-        const picks=watch.rank(window.LoopWatchCatalog.titles,query,tastes);
+        const catalog=window.LoopWatchCatalog,viewer=currentAuthUser?.id;
         results.classList.add('loop-watch-results');
-        watch.render(results,picks);
         const note=document.createElement('p');note.className='loop-watch-note';
-        note.textContent='Starter catalog · US availability checked '+new Date(window.LoopWatchCatalog.checkedOn+'T12:00:00Z').toLocaleDateString('en-US',{dateStyle:'long',timeZone:'UTC'})+'. Streaming offers can change.';
-        results.append(note);
-        statusEl.textContent=query&&picks.some(pick=>pick.matched.length||pick.match===100)
-          ?'Picks for “'+query+'”'
-          :tastes.size?'Picked for your tastes: '+[...tastes].slice(0,4).map(watch.display).join(' · ')
-          :'Explore the watch catalog. Add a genre or mood to get a match.';
+        function drawWatch(picks,loading=false){
+          watch.render(results,picks);
+          note.textContent=(loading?'Looking for matching recommendations in Movies & TV… ':
+            picks.some(pick=>pick.post)?'Member recommendations are shown first. ':
+            'No matching member recommendations shown yet. ')+
+            'Catalog · US availability checked '+new Date(catalog.checkedOn+'T12:00:00Z').toLocaleDateString('en-US',{dateStyle:'long',timeZone:'UTC'})+'. Streaming offers can change.';
+          results.append(note);
+          statusEl.textContent=!picks.length?'No titles in the catalog match that genre yet. Try a different genre.':
+            query&&picks.some(pick=>pick.matched.length||pick.match===100)?'Picks for “'+query+'”':
+            tastes.size?'Picked for your tastes: '+[...tastes].slice(0,5).map(watch.display).join(' · '):
+            'Explore the watch catalog. Add a genre or mood to get a match.';
+        }
+        const picks=watch.rankPicks(catalog.titles,query,tastes);
+        drawWatch(picks,Boolean(member&&viewer));
+        if(member&&viewer)watch.loadCommunity(catalog.titles).then(posts=>{
+          if(!note.isConnected||!categoryPage.classList.contains('active')||currentAuthUser?.id!==viewer)return;
+          const refreshed=watch.rankPicks(catalog.titles,query,tastes,posts);
+          if(refreshed.some(pick=>pick.post))drawWatch(refreshed);
+          else note.textContent=note.textContent.replace('Looking for matching recommendations in Movies & TV…','No matching member recommendations shown yet.');
+        }).catch(()=>{if(note.isConnected)note.textContent=note.textContent.replace('Looking for matching recommendations in Movies & TV…','Member recommendations couldn’t load.');});
         results.scrollIntoView({behavior:'smooth',block:'start'});return;
       }
       results.classList.remove('loop-watch-results');const profile=getProfile(),tastes=[profile.tastes||'',learnedInterestText()].filter(Boolean).join(', '),label=kind==='movies'?'Movies & TV':'Music',items=[...(contentRecommendations[kind]||[])].sort((a,b)=>scoreContentRecommendation(b,term,tastes)-scoreContentRecommendation(a,term,tastes)).slice(0,5);results.innerHTML=items.map((item,index)=>`<article class="content-rec"><span class="content-kind">${loopUiIcon(kind)} ${kind==='movies'?'Movies & TV':'Music'} · ${index===0?'Top match':'For your Loop'}</span><h3>${esc(item.title)}</h3><div class="content-meta">${esc(item.meta)}</div><p class="why-fit"><b>Why it fits:</b> ${esc(item.reason)}</p><div class="loop-source" data-loop-source-key="${esc(window.LoopAttribution?.catalogKey(kind,item.title)||'')}"><span class="loop-source-empty">Loop pick · no member recommendation yet</span></div><button type="button" class="secondary loop-recommend-button" data-loop-recommend-key="${esc(window.LoopAttribution?.catalogKey(kind,item.title)||'')}" data-loop-recommend-category="${esc(kind)}" data-loop-recommend-title="${esc(item.title)}" hidden style="display:none">Recommend this</button><div class="content-action">Listening destination links are the next connection layer.</div></article>`).join('');window.LoopAttribution?.hydrateTargets(results);activateRecommendationButtons(results);statusEl.textContent=label+' recommendations for “'+term+'” — personalized discovery preview. No location permission needed.';results.scrollIntoView({behavior:'smooth',block:'start'})}
