@@ -300,11 +300,14 @@
     @media(prefers-reduced-motion:reduce){.loop-update-banner *{transition:none!important}}
 </style>
 <link rel="stylesheet" href="/community/communities-v1.css">
+<link rel="stylesheet" href="/community/ask-your-loop.css">
+<link rel="stylesheet" href="/community/skip-it.css">
 <link rel="stylesheet" href="/social/profiles-messages.css">
 <link rel="stylesheet" href="/social/profile-layer.css">
 <link rel="stylesheet" href="/loop2/discovery-ui.css">
 <link rel="stylesheet" href="/loop2/home-feed.css">
 <link rel="stylesheet" href="/loop2/share-picks.css">
+<link rel="stylesheet" href="/loop2/visit-proof.css">
 <link rel="stylesheet" href="/loop2/watch-picks.css">
 <link rel="stylesheet" href="/loop2/featured-categories.css">
 <link rel="stylesheet" href="/ui/line-icons.css">
@@ -532,7 +535,7 @@
 </section>
 <section id="placePage" class="place-page" aria-labelledby="placeTitle">
 <header class="detail-header"><button class="back" onclick="goBackInLoop()"><span data-loop-icon="back" aria-hidden="true"></span> Back</button><div class="brand-lockup"><span class="brand-mark" aria-label="Loop"><span class="ring-a"></span><span class="ring-b"></span></span><span class="header-logo">Loop</span></div><button id="detailSave" class="edit" onclick="toggleSave(currentPlace,this)"><span data-loop-icon="heart" aria-hidden="true"></span> Save</button></header>
-<div class="detail-shell"><div id="placeCover" class="place-cover"><div><span id="placeCategory" class="eyebrow">Restaurant · Fort Lauderdale</span><h1 id="placeTitle">Harbor Kitchen</h1><p id="placeAddress">Waterfront dining inside your South Florida Loop</p><span id="placeDistanceLabel" class="loop-detail-distance" hidden></span><a id="placePhotoSource" class="photo-source" href="#" target="_blank" rel="noopener noreferrer" hidden>Photo source ↗</a></div></div><div class="detail-grid"><section class="detail-card"><div class="score-line"><span id="placeScore" class="score-big">9.1</span><span class="score-copy"><b>Loop Rating</b><small id="placeConfidence">High confidence · 126 experiences</small></span></div><ul class="trust-list"><li><span>Would return</span><strong id="returnRate">94%</strong></li><li><span>Matches expectations</span><strong id="matchRate">91%</strong></li></ul><div class="place-actions"><button id="profileSave" class="save-action" onclick="toggleSave(currentPlace,this)"><span data-loop-icon="heart" aria-hidden="true"></span> Save place</button><button class="experience-action" onclick="openExperience(currentPlace)">＋ Add experience</button><button type="button" id="loopPlaceRecommend" class="experience-action" hidden style="display:none">Recommend this place</button></div></section><section class="detail-card"><h2>What your Loop says</h2><div id="loopPlaceSource" class="loop-source" hidden></div><div id="placeExperiences"></div></section></div></div>
+<div class="detail-shell"><div id="placeCover" class="place-cover"><div><span id="placeCategory" class="eyebrow">Restaurant · Fort Lauderdale</span><h1 id="placeTitle">Harbor Kitchen</h1><p id="placeAddress">Waterfront dining inside your South Florida Loop</p><span id="placeDistanceLabel" class="loop-detail-distance" hidden></span><a id="placePhotoSource" class="photo-source" href="#" target="_blank" rel="noopener noreferrer" hidden>Photo source ↗</a></div></div><div class="detail-grid"><section class="detail-card"><div class="score-line"><span id="placeScore" class="score-big">9.1</span><span class="score-copy"><b>Loop Rating</b><small id="placeConfidence">High confidence · 126 experiences</small></span></div><ul class="trust-list"><li><span>Would return</span><strong id="returnRate">94%</strong></li><li><span>Matches expectations</span><strong id="matchRate">91%</strong></li></ul><div class="place-actions"><button id="profileSave" class="save-action" onclick="toggleSave(currentPlace,this)"><span data-loop-icon="heart" aria-hidden="true"></span> Save place</button><button class="experience-action" onclick="openExperience(currentPlace)">＋ Add experience</button><button type="button" id="loopPlaceRecommend" class="experience-action" hidden style="display:none">Recommend this place</button></div></section><section class="detail-card"><h2>What your Loop says</h2><div id="loopPlaceSource" class="loop-source" hidden></div><div id="loopPlaceSkip"></div><div id="placeExperiences"></div></section></div></div>
 </section>
 <section id="savedPage" class="saved-page" aria-labelledby="savedTitle"><header class="detail-header"><button class="back menu-back" onclick="goBackInLoop()" aria-label="Back to previous page">←</button><div class="brand-lockup"><span class="brand-mark" aria-label="Loop"><span class="ring-a"></span><span class="ring-b"></span></span><span class="header-logo">Loop</span></div><span></span></header><div class="detail-shell"><h1 id="savedTitle">Saved places</h1><p class="panel-note">Your shortlist stays on this device while you explore Loop.</p><div id="savedList" class="saved-list"></div></div></section>
 <section id="profile" class="profile-page" aria-labelledby="profileName">
@@ -1465,13 +1468,15 @@
         card.append(S.cardButton(()=>({title:items[index].title,category:kind,...S.sourceData(card.querySelector('.loop-source'))}))))}
       statusEl.textContent=label+' recommendations for “'+term+'” — personalized discovery preview. No location permission needed.';results.scrollIntoView({behavior:'smooth',block:'start'})}
     async function activateRecommendationButtons(container){
-      const buttons=[...container.querySelectorAll('[data-loop-recommend-key]')];
+      const buttons=[...container.querySelectorAll('[data-loop-recommend-key]')],targets=[];
       if(!isProfileMode()||!(await window.LoopAttribution?.isEnabled()))return;
       for(const button of buttons)if(button.isConnected&&button.dataset.loopRecommendKey){
         button.hidden=false;button.style.display='';
-        button.addEventListener('click',()=>window.openLinkedRecommendation?.(button.dataset.loopRecommendKey,
-          button.dataset.loopRecommendCategory,button.dataset.loopRecommendTitle));
+        const pick={key:button.dataset.loopRecommendKey,category:button.dataset.loopRecommendCategory,title:button.dataset.loopRecommendTitle};
+        button.addEventListener('click',()=>window.openLinkedRecommendation?.(pick.key,pick.category,pick.title));
+        window.LoopSkip?.addButton(button,pick);targets.push({...pick,host:button.parentElement});
       }
+      void window.LoopSkip?.badges(targets);
     }
     function esc(s){return String(s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
 
@@ -1637,6 +1642,7 @@
         card.append(S.cardButton(()=>({title:place.dataset.name,category:place.dataset.sourceCategory||place.dataset.category,
           ...S.sourceData(card.querySelector('.loop-source'))})));
       }}
+      void window.LoopSkip?.badges([...results.querySelectorAll('[data-source-key]')].map(card=>({host:card.querySelector('.place-result-body'),key:card.dataset.sourceKey,category:card.dataset.sourceCategory})));
       const scopeCopy='within '+radiusMiles+' miles';const interpretedPrefix=meta.interpretedAs?'<b>Loop understood: '+esc(meta.interpretedAs)+'</b> · '+(meta.searchQualifiers||[]).map(esc).join(' · ')+' · ':'';const attribution=esc(meta.attribution||'Place data © OpenStreetMap contributors; photos © Wikimedia Commons when available.');if(relatedCount&&directCount===0)statusEl.innerHTML=interpretedPrefix+'Loop found '+items.length+' related option'+(items.length===1?'':'s')+' '+scopeCopy+'. <b>Requested cuisine or service is not fully confirmed—verify before visiting.</b> <span style="opacity:.8">'+attribution+'</span>';else statusEl.innerHTML=interpretedPrefix+items.length+' place match'+(items.length===1?'':'es')+' '+scopeCopy+(relatedCount?' · '+relatedCount+' related fallback'+(relatedCount===1?'':'s'):'')+'. <span style="opacity:.8">'+attribution+'</span>'}
     function renderNoPlaceMatches(term,scope,data={}){showMapResults([],activePlaceSearch);results.classList.remove('loop-watch-results');const area=activePlaceSearch?.areaLabel||getProfile().location||'your current area',next=data.nextScope||null,radiusMiles=Number(data.radiusMiles)||preferredLoopRadius();const localCopy=scope==='local'?`Loop could not verify a matching listing for <b>“${esc(term)}”</b> within <b>${radiusMiles} miles</b> of <b>${esc(area)}</b> using its current place data.`:`Loop has not verified a listing for <b>“${esc(term)}”</b> in ${placeScopeName(scope,radiusMiles)}.`;const action=next?`<button class="primary" type="button" onclick="expandPlaceSearch()">${next==='expanded'?'Expand my Loop':'Search a wider area'}</button>`:'<button class="secondary" type="button" onclick="q.focus()">Try another search</button>';results.innerHTML=`<article class="content-rec"><span class="content-kind">${loopUiIcon('search')} Search coverage</span><h3>No listing verified yet</h3><p class="why-fit">${localCopy}</p><p class="content-meta"><b>That does not mean the business does not exist.</b> Loop's place index is still growing, and some businesses have missing cuisine tags.${next?' Expanding the area may reveal more listings.':''}</p><div style="margin-top:14px">${action}</div></article>`;statusEl.textContent=(data.interpretedAs?'Loop interpreted your request as '+data.interpretedAs+'. ':'')+'No verified listings from the current place-data provider.'}
     function preferredLoopRadius(){return Math.max(30,Math.min(100,Number(getProfile().loopRadiusMiles)||30))}async function searchAt(term,lat,lon,scope='local',origin=(selectedMapCenter&&!window.Loop2Discovery?.isAuto())?'map':'device'){
@@ -1673,6 +1679,9 @@
     async function renderPlaceRecommendation(id,place){
       const A=window.LoopAttribution,box=document.getElementById('loopPlaceSource'),button=document.getElementById('loopPlaceRecommend');
       const epoch=++placeRecommendationEpoch;
+      const skipBox=document.getElementById('loopPlaceSkip');skipBox.replaceChildren();
+      delete button.dataset.loopSkipAnchor;
+      if(button.nextElementSibling?.hasAttribute('data-loop-skip-button'))button.nextElementSibling.remove();
       button.hidden=true;button.style.display='none';button.onclick=null;
       if(!A)return;
       A.setAttribution(box,null);
@@ -1680,6 +1689,9 @@
       if(A.knownCategories.has(place.sourceCategory)){
         button.hidden=false;button.style.display='';
         button.onclick=()=>window.openLinkedRecommendation?.(place.sourceKey,place.sourceCategory,place.name);
+        const pick={key:place.sourceKey,category:place.sourceCategory,title:place.name};
+        window.LoopSkip?.addButton(button,pick);
+        void window.LoopSkip?.badges([{...pick,host:skipBox}]);
       }
       const post=(await A.postsFor([place.sourceKey],{category:place.sourceCategory||null})).get(place.sourceKey);
       if(post&&epoch===placeRecommendationEpoch&&id===currentPlace&&isProfileMode())A.setAttribution(box,post);
@@ -2086,6 +2098,9 @@
   </script>
 <script src="/loop2/share-picks.js"></script>
 <script src="/loop2/discovery-ui.js"></script>
+<script src="/community/ask-your-loop.js"></script>
+<script src="/community/skip-it.js"></script>
+<script src="/loop2/visit-proof.js"></script>
 <script src="/community/communities-v1.js"></script>
 <script src="/social/profiles-messages.js"></script>
 <script src="/social/profile-layer.js"></script>

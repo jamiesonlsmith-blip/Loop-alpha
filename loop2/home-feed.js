@@ -169,7 +169,10 @@
       dialog.append(where);
     }
     if(root.LoopSharePicks)buttons.append(root.LoopSharePicks.cardButton(()=>shareItem(item,byline)));
-    dialog.append(byline,el('p','',item.detail),buttons);
+    dialog.append(byline,el('p','',item.detail));
+    const caution=el('span');root.LoopSkip?.renderReason(caution,item.skip);if(item.skip)dialog.append(caution);
+    dialog.append(buttons);
+    if(item.key)root.LoopSkip?.addButton(open,{key:item.key,category:item.category,title:item.title,before:()=>dialog.close()});
     dialog.addEventListener('close',()=>dialog.remove(),{once:true});
     doc.body.append(dialog);dialog.showModal();
   }
@@ -184,6 +187,7 @@
         el('small','loop-tonight-source',(item.post&&!item.distance?item.meta:item.source+(item.meta?' · '+item.meta:''))||''));
       if(item.distance?.text)copy.append(el('small','loop-distance-label',item.distance.text));
       const byline=el('span','loop-source');root.LoopAttribution?.setAttribution(byline,item.post);copy.append(byline);
+      if(item.skip){const caution=el('span');root.LoopSkip?.renderReason(caution,item.skip);copy.append(caution);}
       button.append(item.movie&&root.LoopWatchPicks?root.LoopWatchPicks.artNode(item.movie,'loop-tonight-watch-art'):icon,copy,el('span','loop-tonight-chevron','›'));
       button.addEventListener('click',()=>showDetail(item));li.append(button);
       if(root.LoopSharePicks){
@@ -274,7 +278,9 @@
     const local=eligible.filter(category=>nearby.has(category));
     const canLocate=Boolean(local.length&&!coords&&root.navigator.geolocation);
     const opts={location:canLocate,communities:Boolean(user&&!joined.length),tastes:useStarter};
-    showFrame(catalog,eligible,'Finding more picks…',opts);
+    const skipReady=user&&root.LoopSkip?await timed(root.LoopSkip.isEnabled(),2000).catch(()=>false):false;
+    if(token!==generation)return;
+    if(!skipReady)showFrame(catalog,eligible,'Finding more picks…',opts);
     const pending=[];
     const watch=root.LoopWatchPicks;
     const movieCommunity=user&&eligible.includes('movies')&&watch&&root.LoopWatchCatalog
@@ -300,7 +306,11 @@
     const [settled,moviePosts]=await Promise.all([Promise.allSettled(pending),movieCommunity]);
     if(token!==generation)return;
     if(moviePosts.size)catalog=catalogCards(contentCatalog(),eligible,guide,prefs,profile.tastes,useStarter,moviePosts,true);
-    const items=catalog.concat(...settled.filter(x=>x.status==='fulfilled').map(x=>x.value));
+    const candidates=catalog.concat(...settled.filter(x=>x.status==='fulfilled').map(x=>x.value));
+    const skip=root.LoopSkip;
+    const cautions=skipReady?await timed(skip.evidence(candidates),4500).catch(()=>new Map()):new Map();
+    if(token!==generation)return;
+    const items=skipReady?skip.applyRanking(candidates,cautions):candidates;
     failed=failed||settled.some(x=>x.status==='rejected');
     const message=failed?'Some picks couldn’t load.':useStarter?'Starter picks while your Loop gets to know you.':'';
     showFrame(items,eligible,message,{...opts,retry:failed});

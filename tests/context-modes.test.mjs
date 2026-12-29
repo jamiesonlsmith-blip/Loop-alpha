@@ -56,6 +56,6 @@ test('context is mounted before recommendations, loaded before Home, and cached 
   const sw=await readFile(new URL('../sw.js',import.meta.url),'utf8');
   assert.ok(html.indexOf('id="loopContextModes"')<html.indexOf('id="loopTonightPicks"'));
   assert.ok(html.indexOf('src="/loop2/context-modes.js"')<html.indexOf('src="/loop2/home-feed.js"'));
-  assert.match(sw,/loop-alpha-v52/);assert.match(sw,/\/loop2\/context-modes\.js/);
+  assert.match(sw,/loop-alpha-v53/);assert.match(sw,/\/loop2\/context-modes\.js/);
   assert.doesNotMatch(sw,/context-modes-preview/);
 });
