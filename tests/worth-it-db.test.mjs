@@ -53,14 +53,38 @@ test('delayed feedback awards one point, keeps notes private, and scopes aggrega
     await db.query('insert into loop_blocks values ($1,$2)',[ids[0],ids[2]]);
     assert.deepEqual(await counts(ids[2]),[]);
     assert.deepEqual(await counts(ids[3]),[]);
+    const notes=async id=>(await call(id,'counts',{items:[item]})).notes;
+    await db.query("update public.loop_worth_it_feedback set note='old private note' where id=$1",[row.id]);
+    assert.deepEqual(await notes(ids[1]),[]);
+    assert.equal((await call(ids[1],'share-note',{id:row.id,note:'not my vote'})).ok,false);
+    assert.equal((await call(ids[0],'share-note',{id:row.id,note:'Sharp dialogue'})).ok,true);
+    assert.deepEqual(await notes(ids[1]),[
+      {category:'movies',item_key:item.key,worth_it:true,text:'Sharp dialogue',mine:false}
+    ]);
+    assert.equal((await notes(ids[0]))[0].id,row.id);
+    assert.deepEqual(await notes(ids[2]),[]); // blocked in either direction
+    assert.deepEqual(await notes(ids[3]),[]); // never joined
+    assert.equal((await call(ids[1],'remove-note',{id:row.id})).ok,false);
+    await db.query("delete from public.community_memberships where user_id=$1 and category='movies'",[ids[0]]);
+    assert.deepEqual(await notes(ids[1]),[]); // author left the community
+    assert.equal((await notes(ids[0]))[0].mine,true);
+    assert.equal((await call(ids[0],'remove-note',{id:row.id})).ok,true);
+    await db.query("insert into community_memberships values ($1,'movies')",[ids[0]]);
+    assert.deepEqual(await notes(ids[1]),[]); // rejoining doesn't republish a removed note
     assert.equal((await call(ids[1],'queue',item)).ok,true);
     await db.query("update public.loop_worth_it_feedback set due_at=now()-interval '1 minute' where user_id=$1",[ids[1]]);
     const second=(await call(ids[1],'state')).pending;
+    assert.equal((await call(ids[1],'share-note',{id:second.id,note:'not yet answered'})).ok,false);
     assert.equal((await call(ids[1],'snooze',{id:second.id})).ok,true);
     assert.equal((await call(ids[1],'state')).pending,null);
     await db.query("update public.loop_worth_it_feedback set due_at=now()-interval '1 minute',prompted_at=now()-interval '25 hours' where user_id=$1",[ids[1]]);
     assert.equal((await call(ids[1],'answer',{id:second.id,worthIt:false})).added,true);
     assert.deepEqual(await counts(ids[0]),[]);
+    assert.equal((await call(ids[1],'share-note',{id:second.id,note:'The pacing dragged for me'})).ok,true);
+    assert.deepEqual(await notes(ids[0]),[
+      {category:'movies',item_key:item.key,worth_it:false,text:'The pacing dragged for me',mine:false}
+    ]);
+    assert.equal((await db.query('select sum(points)::int as points from public.reputation_events')).rows[0].points,2);
     await db.exec('set role authenticated');
     await assert.rejects(()=>db.query('select note from public.loop_worth_it_feedback'),/permission denied/);
     await assert.rejects(()=>db.query("select public.loop_worth_it_action($1,'state','{}')",[ids[0]]),/permission denied/);

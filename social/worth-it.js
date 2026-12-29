@@ -21,53 +21,105 @@
     if(text!=null)node.textContent=text;
     return node;
   };
+  const communityNames={restaurants:'Restaurants',parks:'Parks',movies:'Movies & TV',music:'Music',
+    retail:'Retail',travel:'Travel',auto:'Auto', 'home-services':'Home Services','fun-games':'Fun & Games'};
+  function reviewLine(review){
+    const line=el('span','loop-worth-review');
+    const label=review.worth_it?'Worth it':'Not worth it';
+    line.append(el('b','loop-worth-review-label',(review.mine?'Your take · ':'A Loop member · ')+label),
+      el('span','loop-worth-review-text',review.text));
+    return line;
+  }
   function mount(container,item,save){
     container.replaceChildren();container.hidden=false;container.classList.add('loop-worth-prompt');
+    container.dataset.worthStage='question';
     const kicker=el('p','loop-worth-kicker','CLOSE THE LOOP');
     const heading=el('h2','','Worth it?');heading.id=container.id+'Heading';
     container.setAttribute('aria-labelledby',heading.id);
     const title=el('p','loop-worth-title',item.title);
     const body=el('p','','Tried it? Your answer helps shape your next picks.');
-    const privacy=el('small','loop-worth-privacy','Yes adds to the total in your community. Only you can see your note.');
+    const privacy=el('small','loop-worth-privacy','Yes adds to the total in your community.');
     const actions=el('div','loop-worth-actions');
     const status=el('p','loop-worth-status');status.setAttribute('role','status');
-    const details=el('details','loop-worth-details');
-    const summary=el('summary','','Add a private note (optional)');
-    const label=el('label','','One-line note');label.className='loop-worth-visually-hidden';
-    label.htmlFor=container.id+'Note';
-    const note=el('input');note.id=label.htmlFor;note.type='text';note.maxLength=140;note.placeholder='What stood out?';note.autocomplete='off';
-    details.append(summary,label,note);
     let busy=false;
-    async function submit(action,worthIt){
-      if(busy)return;
-      busy=true;status.textContent='';
-      const buttons=[...container.querySelectorAll('button')];buttons.forEach(b=>b.disabled=true);
-      try{
-        const result=await save(action,item,worthIt,note.value);
-        if(!result?.ok)throw Error('not saved');
-        if(!container.contains(actions))return;
-        heading.textContent=action==='answer'?'Thanks for closing the loop':action==='snooze'?'We’ll ask again another day':'Prompt dismissed';
-        body.textContent=action==='answer'?(result.added?'Saved. You earned 1 trust point.':'Your answer is saved.'):'';
-        details.remove();actions.remove();privacy.remove();
-        status.textContent='';showClose();
-      }catch{
-        if(container.contains(actions))status.textContent='Couldn’t save that. Please try again.';
-      }finally{busy=false;buttons.forEach(b=>b.disabled=false);}
-    }
+    function hide(){container.hidden=true;container.replaceChildren();delete container.dataset.worthStage;}
     function button(text,cls,onClick){
       const b=el('button',cls,text);b.type='button';b.addEventListener('click',onClick);return b;
     }
-    function showClose(){
-      const close=button('Done','loop-worth-text',()=>{container.hidden=true;container.replaceChildren();});
+    function done(){
+      container.dataset.worthStage='done';
+      const close=button('Done','loop-worth-text',hide);
       status.after(close);close.focus({preventScroll:true});
+    }
+    function askWhy(worthIt,result){
+      container.dataset.worthStage='follow-up';
+      heading.textContent='Tell your Loop why';
+      heading.tabIndex=-1;
+      const saved=result.added?'Vote saved. You earned 1 trust point.':'Your vote is saved.';
+      body.textContent=worthIt?'What stood out? One detail could help someone decide.':
+        'What didn’t work for you? One detail could help someone decide.';
+      const receipt=el('small','loop-worth-receipt',saved);
+      heading.before(receipt);
+      const follow=el('form','loop-worth-details');
+      const community=communityNames[item.category]||'the community';
+      const audience=el('small','loop-worth-privacy',result.canShare
+        ?'Members of '+community+' can read it. Your name won’t be shown. Leave out personal details.'
+        :'Join '+community+' to share a reason with its members. Your vote is already saved.');
+      const followActions=el('div','loop-worth-actions');
+      follow.append(audience,followActions);
+      if(result.canShare){
+        const label=el('label','', 'Your quick take (optional)');label.htmlFor=container.id+'Note';
+        const note=el('input');note.id=label.htmlFor;note.type='text';note.maxLength=140;note.autocomplete='off';
+        note.placeholder=worthIt?'The one thing I’d go back for…':'Here’s what I wish I’d known…';
+        const share=el('button','loop-worth-yes','Share with my Loop');share.type='submit';share.disabled=true;
+        note.addEventListener('input',()=>{share.disabled=!note.value.trim()||busy;});
+        follow.prepend(label,note);followActions.append(share);
+        follow.addEventListener('submit',async event=>{
+          event.preventDefault();
+          const text=note.value.trim();
+          if(busy||!text)return;
+          busy=true;share.disabled=true;skip.disabled=true;status.textContent='';
+          try{
+            const sent=await save('share-note',item,worthIt,text);
+            if(!sent?.ok)throw Error('not shared');
+            if(!container.contains(follow))return;
+            heading.textContent='Shared with your Loop';
+            body.textContent='Your take will appear on this pick for members of '+community+'.';
+            follow.remove();done();
+          }catch{
+            if(container.contains(follow))status.textContent='Your vote is saved. Couldn’t share your take. Try again.';
+          }finally{busy=false;share.disabled=!note.value.trim();skip.disabled=false;}
+        });
+      }
+      const skip=button(result.canShare?'No thanks':'Done','loop-worth-text',hide);
+      followActions.append(skip);
+      status.before(follow);heading.focus({preventScroll:true});
+    }
+    async function submit(action,worthIt){
+      if(busy)return;
+      busy=true;status.textContent='';
+      const buttons=[...actions.querySelectorAll('button')];buttons.forEach(b=>b.disabled=true);
+      try{
+        const result=await save(action,item,worthIt);
+        if(!result?.ok)throw Error('not saved');
+        if(!container.contains(actions))return;
+        actions.remove();privacy.remove();
+        if(action==='answer')askWhy(worthIt,result);
+        else {
+          heading.textContent=action==='snooze'?'We’ll ask again another day':'Prompt dismissed';
+          body.textContent='';done();
+        }
+      }catch{
+        if(container.contains(actions))status.textContent='Couldn’t save that. Please try again.';
+      }finally{busy=false;buttons.forEach(b=>b.disabled=false);}
     }
     actions.append(button('Yes','loop-worth-yes',()=>submit('answer',true)),
       button('No','loop-worth-no',()=>submit('answer',false)),
       button('Not yet','loop-worth-text',()=>submit('snooze')),
       button('Skip','loop-worth-text',()=>submit('skip')));
-    container.append(kicker,heading,title,body,details,privacy,actions,status);
+    container.append(kicker,heading,title,body,privacy,actions,status);
   }
-  root.LoopWorthItPreview={mount};
+  root.LoopWorthItPreview={mount,reviewLine};
   const panel=doc.getElementById('loopWorthIt');
   if(!panel)return;
 
@@ -80,7 +132,7 @@
       account=id;votes=[];shown='';seq++;queued=new Set();counts=new Map();lastState=0;inflight=null;
       countsGeneration++;
       for(const group of nodes.values())for(const node of group){node.hidden=true;node.textContent='';}
-      panel.hidden=true;panel.replaceChildren();
+      panel.hidden=true;panel.replaceChildren();delete panel.dataset.worthStage;
     }
     return id;
   }
@@ -108,16 +160,17 @@
       const updated=Array.isArray(result.votes)?result.votes:[];
       if(JSON.stringify(votes)!==JSON.stringify(updated)){votes=updated;changed();}
       const t=result.pending;
-      if(!t&&shown&&!panel.querySelector('.loop-worth-text:focus')){shown='';panel.hidden=true;panel.replaceChildren();}
-      if(!t||t.id===shown)return;
+      if(!t&&shown&&panel.dataset.worthStage==='question'){shown='';panel.hidden=true;panel.replaceChildren();}
+      if(!t||t.id===shown||panel.dataset.worthStage==='follow-up')return;
       shown=t.id;
       mount(panel,t,async(action,item,worthIt,note)=>{
-        const result=await api(action,{id:item.id,...(action==='answer'?{worthIt,note}:{})},id);
+        const result=await api(action,{id:item.id,...(action==='answer'?{worthIt}:action==='share-note'?{note}:{})},id);
         if(result?.ok&&checkAccount()===id&&action==='answer'){
           votes=[{item_key:item.item_key,category:item.category,tags:item.tags,worth_it:worthIt},
             ...votes.filter(v=>pair(v)!==pair(item))].slice(0,100);
           changed();void root.refreshReputation?.();
         }
+        if(result?.ok&&checkAccount()===id&&action==='share-note')invalidateCard(pair(item));
         return result;
       });
     }).finally(()=>{if(inflight===task)inflight=null;});
@@ -148,11 +201,32 @@
     queued.add(key);
     void api('queue',item,id).then(result=>{if(!result?.ok&&checkAccount()===id)queued.delete(key);});
   }
+  function invalidateCard(key){
+    countsGeneration++;counts.delete(key);paint(key);void loadCounts();
+  }
   function paint(key){
-    const total=counts.get(key)?.total||0;
+    const entry=counts.get(key);
+    const total=entry?.total||0,reviews=entry?.notes||[];
     for(const node of nodes.get(key)||[]){
-      node.hidden=!(total>0);
-      node.textContent=total>0?total+(total===1?' person in your Loop said worth it':' people in your Loop said worth it'):'';
+      node.hidden=!(total>0||reviews.length);
+      node.replaceChildren();
+      if(total>0)node.append(el('span','loop-worth-total',total+(total===1?
+        ' person in your Loop said worth it':' people in your Loop said worth it')));
+      for(const review of reviews){
+        const line=reviewLine(review);node.append(line);
+        if(review.mine&&review.id&&!node.closest('button')){
+          const remove=el('button','loop-worth-remove','Remove my take');
+          remove.type='button';line.append(remove);
+          remove.addEventListener('click',async()=>{
+            const viewerId=checkAccount();
+            remove.disabled=true;
+            const result=await api('remove-note',{id:review.id},viewerId);
+            if(!viewerId||checkAccount()!==viewerId||!line.isConnected)return;
+            if(result?.ok)invalidateCard(key);
+            else {remove.textContent='Couldn’t remove. Try again.';remove.disabled=false;}
+          });
+        }
+      }
     }
   }
   function badge(container,item){
@@ -180,8 +254,10 @@
       const result=await api('counts',{items:keys.map(key=>{const [category,itemKey]=key.split('\n');return {category,key:itemKey};})},id);
       if(checkAccount()!==id||gen!==countsGeneration)return;
       const until=Date.now()+(result?.ok?60000:12000);
-      for(const key of keys)counts.set(key,{total:0,until});
-      for(const row of result?.counts||[])if(keys.includes(pair(row)))counts.set(pair(row),{total:row.total,until});
+      for(const key of keys)counts.set(key,{total:0,notes:[],until});
+      const batch=new Set(keys);
+      for(const row of result?.counts||[])if(batch.has(pair(row)))counts.get(pair(row)).total=row.total;
+      for(const row of result?.notes||[])if(batch.has(pair(row))&&row.text)counts.get(pair(row)).notes.push(row);
       for(const key of keys)paint(key);
       if(counts.size>500)for(const key of counts.keys()){if(!nodes.has(key))counts.delete(key);if(counts.size<=400)break;}
     }finally{
@@ -193,7 +269,9 @@
   if(base)root.showHome=function(){const result=base.apply(this,arguments);void refresh();void loadCounts();return result;};
   if(apply)root.applyAccountState=function(){const result=apply.apply(this,arguments);checkAccount();void refresh();return result;};
   doc.addEventListener('visibilitychange',()=>{if(!doc.hidden){void refresh();void loadCounts();}});
-  root.addEventListener('loop:memberships-changed',()=>{countsGeneration++;counts.clear();for(const key of nodes.keys())paint(key);void loadCounts();});
+  function refreshAudience(){countsGeneration++;counts.clear();for(const key of nodes.keys())paint(key);void loadCounts();}
+  root.addEventListener('loop:memberships-changed',refreshAudience);
+  root.addEventListener('loop:blocks-changed',refreshAudience);
   root.LoopWorthIt={queue,badge,targetPost,tags,placeTags,refresh,score:item=>{
     checkAccount();return learning(votes,item);
   }};

@@ -143,7 +143,9 @@
       if(link)where.append(link);
       dialog.append(where);
     }
-    dialog.append(byline,el('p','',item.detail),buttons);
+    dialog.append(byline,el('p','',item.detail));
+    root.LoopWorthIt?.badge(dialog,feedbackItem(item));
+    dialog.append(buttons);
     dialog.addEventListener('close',()=>dialog.remove(),{once:true});
     doc.body.append(dialog);dialog.showModal();
   }

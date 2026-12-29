@@ -18,3 +18,12 @@
 .loop-worth-status:empty{display:none}
 .loop-worth-badge{display:block;font-size:.76rem;font-weight:750;color:#256044;overflow-wrap:anywhere;margin-top:4px}
 .loop-worth-visually-hidden{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.loop-worth-receipt{display:block;margin:5px 0;color:#285342;font-weight:700;font-size:.8rem}
+.loop-worth-details label{display:block;font-weight:700;margin:10px 0 4px}
+.loop-worth-actions button:disabled{opacity:.58;cursor:default}
+.loop-worth-review{display:block;border-inline-start:2px solid #ba9a4d;padding:2px 0 2px 7px;margin:6px 0;color:inherit;font-weight:400}
+.loop-worth-review-label,.loop-worth-review-text{display:block}
+.loop-worth-review-label{font-size:.72rem}
+.loop-worth-review-text{font-size:.84rem;line-height:1.35;white-space:normal}
+.loop-worth-remove{font:inherit;color:inherit;border:0;background:none;min-height:36px;text-decoration:underline;cursor:pointer;padding:0 3px}
+.loop-worth-remove:focus-visible{outline:2px solid #986200;outline-offset:2px}

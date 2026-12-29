@@ -25,8 +25,12 @@ test('API canonicalizes real movie picks, requires binary answers, and rejects m
   assert.equal(endpoint.parse({action:'queue',...item,category:'medical',key:'place:node:123'}),null);
   assert.equal(endpoint.parse({action:'queue',...item,key:'post:'+id}),null);
   assert.equal(endpoint.parse({action:'answer',id,worthIt:'false'}),null);
-  assert.deepEqual(endpoint.parse({action:'answer',id,worthIt:false,note:'Try\n  later'}).data,{id,worthIt:false,note:'Try later'});
+  assert.deepEqual(endpoint.parse({action:'answer',id,worthIt:false,note:'Try\n  later'}).data,{id,worthIt:false});
   assert.equal(endpoint.parse({action:'counts',items:Array(61).fill(item)}),null);
+  assert.equal(endpoint.parse({action:'share-note',id,note:'  '}),null);
+  assert.deepEqual(endpoint.parse({action:'share-note',id,note:'Great\n soundtrack',worthIt:true}).data,
+    {id,note:'Great soundtrack'});
+  assert.deepEqual(endpoint.parse({action:'remove-note',id,note:'ignored'}).data,{id});
 });
 test('app shell caches feedback, but never the API or isolated review page',async()=>{
   const sw=await readFile(new URL('../sw.js',import.meta.url),'utf8');

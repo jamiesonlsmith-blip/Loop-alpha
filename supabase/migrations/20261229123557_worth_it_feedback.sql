@@ -12,6 +12,10 @@ create table public.loop_worth_it_feedback (
   prompted_at timestamptz,
   worth_it boolean,
   note text check (char_length(note)<=140 and note !~ '[\r\n]'),
+  shared_note text check (char_length(shared_note) between 1 and 140 and shared_note !~ '[\r\n]'),
+  shared_at timestamptz,
+  check ((shared_note is null and shared_at is null) or
+    (shared_note is not null and shared_at is not null and worth_it is not null and answered_at is not null)),
   skipped boolean not null default false,
   unique (user_id,category,item_key),
   check ((answered_at is null and worth_it is null and note is null and not skipped) or
@@ -19,6 +23,8 @@ create table public.loop_worth_it_feedback (
 );
 create index loop_worth_it_due_idx on public.loop_worth_it_feedback(user_id,due_at) where answered_at is null;
 create index loop_worth_it_yes_idx on public.loop_worth_it_feedback(category,item_key,user_id) where worth_it is true;
+create index loop_worth_it_notes_idx on public.loop_worth_it_feedback(category,item_key,worth_it,shared_at desc)
+  where shared_note is not null;
 alter table public.loop_worth_it_feedback enable row level security;
 revoke all on public.loop_worth_it_feedback from public,anon,authenticated;
 grant select,insert,update,delete on public.loop_worth_it_feedback to service_role;
@@ -36,11 +42,13 @@ declare
   picked boolean;
   memo text;
   answer jsonb;
+  can_share boolean;
   marks text[];
 begin
   if p_uid is null then return jsonb_build_object('ok',false); end if;
   if p_action='state' then
-    select pg_catalog.to_jsonb(f) - 'note' - 'user_id' into answer
+    select jsonb_build_object('id',f.id,'title',f.title,'category',f.category,'item_key',f.item_key,'tags',f.tags)
+      into answer
       from public.loop_worth_it_feedback f
       where f.user_id=p_uid and f.answered_at is null and f.due_at<=now() and f.created_at>=now()-interval '30 days'
         and not exists (select 1 from public.loop_worth_it_feedback a where a.user_id=p_uid and a.prompted_at>now()-interval '24 hours')
@@ -51,19 +59,37 @@ begin
           where user_id=p_uid and worth_it is not null order by answered_at desc limit 100) v
       ),'[]'::jsonb));
   elsif p_action='counts' then
-    return jsonb_build_object('ok',true,'counts',coalesce((
-      select jsonb_agg(pg_catalog.to_jsonb(v)) from (
-        select f.category,f.item_key,count(*)::int as total
-        from public.loop_worth_it_feedback f
-        join public.community_memberships own on own.user_id=p_uid and own.category=f.category
-        join public.community_memberships peer on peer.user_id=f.user_id and peer.category=f.category
-        where f.worth_it is true and f.user_id<>p_uid and
-          exists (select 1 from jsonb_array_elements(p_data->'items') entry where entry->>'key'=f.item_key and entry->>'category'=f.category) and
-          not exists (select 1 from public.loop_blocks b where
-            (b.blocker_id=p_uid and b.blocked_id=f.user_id) or (b.blocker_id=f.user_id and b.blocked_id=p_uid))
-        group by f.category,f.item_key
-      ) v),'[]'::jsonb));
-  elsif p_action not in ('queue','answer','snooze','skip') then
+    with requested as (
+      select distinct entry->>'key' as item_key,entry->>'category' as category
+      from jsonb_array_elements(p_data->'items') entry
+    ), matches as (
+      select f.*
+      from requested r join public.loop_worth_it_feedback f on f.item_key=r.item_key and f.category=r.category
+      where f.worth_it is not null and (f.user_id=p_uid or (
+        exists (select 1 from public.community_memberships own where own.user_id=p_uid and own.category=f.category) and
+        exists (select 1 from public.community_memberships peer where peer.user_id=f.user_id and peer.category=f.category) and
+        not exists (select 1 from public.loop_blocks b where
+          (b.blocker_id=p_uid and b.blocked_id=f.user_id) or (b.blocker_id=f.user_id and b.blocked_id=p_uid))
+      ))
+    ), totals as (
+      select category,item_key,count(*)::int as total from matches
+      where worth_it is true and user_id<>p_uid group by category,item_key
+    ), recent as (
+      select category,item_key,worth_it,shared_note,shared_at,id,user_id=p_uid as mine,
+        row_number() over (partition by category,item_key,worth_it,(user_id=p_uid) order by shared_at desc,id) as rn
+      from matches where shared_note is not null
+    )
+    select jsonb_build_object(
+      'ok',true,
+      'counts',coalesce((select jsonb_agg(pg_catalog.to_jsonb(totals)) from totals),'[]'::jsonb),
+      'notes',coalesce((select jsonb_agg(
+        jsonb_build_object('category',category,'item_key',item_key,'worth_it',worth_it,
+          'text',shared_note,'mine',mine)||case when mine then jsonb_build_object('id',id) else '{}'::jsonb end
+        order by mine desc,worth_it desc,shared_at desc)
+        from recent where rn=1),'[]'::jsonb)
+    ) into answer;
+    return answer;
+  elsif p_action not in ('queue','answer','snooze','skip','share-note','remove-note') then
     return jsonb_build_object('ok',false);
   end if;
 
@@ -98,8 +124,24 @@ begin
   end if;
   select * into t from public.loop_worth_it_feedback where user_id=p_uid and id=(p_data->>'id')::uuid;
   if not found then return jsonb_build_object('ok',false); end if;
+  if p_action='remove-note' then
+    update public.loop_worth_it_feedback set shared_note=null,shared_at=null where id=t.id;
+    return jsonb_build_object('ok',true);
+  end if;
+  can_share:=exists(select 1 from public.community_memberships where user_id=p_uid and category=t.category);
+  if p_action='share-note' then
+    memo:=nullif(pg_catalog.btrim(p_data->>'note'),'');
+    if not can_share or t.worth_it is null or t.answered_at is null or
+      t.answered_at<now()-interval '24 hours' or memo is null or char_length(memo)>140 or memo ~ '[\r\n]' then
+      return jsonb_build_object('ok',false);
+    end if;
+    if t.shared_note=memo then return jsonb_build_object('ok',true); end if;
+    if t.shared_note is not null then return jsonb_build_object('ok',false); end if;
+    update public.loop_worth_it_feedback set shared_note=memo,shared_at=now() where id=t.id;
+    return jsonb_build_object('ok',true);
+  end if;
   if t.answered_at is not null and p_action='answer' and t.worth_it=(p_data->>'worthIt')::boolean then
-    return jsonb_build_object('ok',true,'added',false); -- safe retry after the response is lost
+    return jsonb_build_object('ok',true,'added',false,'canShare',can_share); -- safe retry after the response is lost
   end if;
   if t.answered_at is not null or t.due_at>now() or t.created_at<now()-interval '30 days' or exists (
     select 1 from public.loop_worth_it_feedback a where a.user_id=p_uid and a.prompted_at>now()-interval '24 hours'
@@ -113,12 +155,11 @@ begin
   end if;
   picked:=(p_data->>'worthIt')::boolean;
   if picked is null then return jsonb_build_object('ok',false); end if;
-  memo:=nullif(p_data->>'note','');
-  update public.loop_worth_it_feedback set answered_at=now(),prompted_at=now(),worth_it=picked,note=memo where id=t.id;
+  update public.loop_worth_it_feedback set answered_at=now(),prompted_at=now(),worth_it=picked where id=t.id;
   insert into public.reputation_events(user_id,event_type,source_key,category,points)
     values (p_uid,'interaction','worth-it:'||t.id::text,t.category,1)
     on conflict (user_id,event_type,source_key) do nothing;
-  return jsonb_build_object('ok',true,'added',true);
+  return jsonb_build_object('ok',true,'added',true,'canShare',can_share);
 end $$;
 
 revoke all on function public.loop_worth_it_action(uuid,text,jsonb) from public,anon,authenticated;

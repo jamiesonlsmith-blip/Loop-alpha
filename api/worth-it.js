@@ -21,9 +21,11 @@ function parse(body){
   if(action==='counts'&&Array.isArray(body.items)&&body.items.length<=60){
     return {action,data:{items:body.items.filter(item=>validPair(item?.key,item?.category)).map(({key,category})=>({key,category}))}};
   }
-  if(['answer','snooze','skip'].includes(action)&&uuid(id)){
+  if(['answer','snooze','skip','share-note','remove-note'].includes(action)&&uuid(id)){
     if(action==='answer'&&typeof body.worthIt!=='boolean')return null;
-    return {action,data:{id,...(action==='answer'?{worthIt:body.worthIt,note:clean(body.note,140)}:{})}};
+    const note=action==='share-note'?Array.from(clean(body.note,600)).slice(0,140).join(''):'';
+    if(action==='share-note'&&!note)return null;
+    return {action,data:{id,...(action==='answer'?{worthIt:body.worthIt}:{}),...(note?{note}:{})}};
   }
   if(action!=='queue'||!validPair(key,category)||postId!==undefined&&!uuid(postId)||
     key.startsWith('post:')&&key!=='post:'+postId)return null;
