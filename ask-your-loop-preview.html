@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Loop • Ask your Loop preview</title>
+<link rel="stylesheet" href="/community/ask-your-loop.css">
+<link rel="stylesheet" href="/loop2/watch-picks.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eaf3ed;color:#153729;font:16px/1.45 system-ui,sans-serif}
+header.top{background:#103f2e;color:#fff;padding:14px 22px;display:flex;align-items:center;justify-content:space-between}
+header.top strong{font-size:1.35rem}header.top span{color:#ffdc85;font-size:.73rem;font-weight:750;letter-spacing:.12em}
+main{max-width:42rem;margin:auto;padding:23px 16px 48px}h1{margin:3px 0 7px;line-height:1.15}
+.hint{margin:6px 0 15px;color:#466356;font-size:.86rem}.kicker{font-size:.72rem;font-weight:800;letter-spacing:.14em;color:#745410;margin:0}
+section.demo-card{background:#f6faf7;border:1px solid #bed4c7;border-radius:16px;margin:12px 0;padding:14px}
+#questionComposer{display:grid;gap:8px}#questionComposer input,#questionComposer select{width:100%;font:inherit;border:1px solid #8eae9a;border-radius:9px;padding:9px;color:#14372a;background:white}#questionComposer button{justify-self:start}
+#askPreviewFeed h2{margin:4px 0 7px;font-size:1.35rem}#askPreviewFeed article{padding:10px}
+[hidden]{display:none!important}.loop-watch-art.loop-ask-art{height:66px;width:52px;min-height:0}
+</style>
+</head>
+<body>
+<header class="top"><strong>Loop</strong><span>INTERACTIVE PREVIEW</span></header>
+<main>
+<p class="kicker">COMMUNITY</p><h1>Ask your Loop</h1>
+<p class="hint">Try posting a question, answering with a pick, and marking the answer you’d go with. Nothing is saved or sent to members.</p>
+<section class="demo-card" aria-label="Post a question">
+<form id="questionComposer">
+<label for="category">Community</label><select id="category"><option>Movies &amp; TV</option><option>Restaurants</option></select>
+<label for="questionText">What are you looking for?</label>
+<input id="questionText" value="Good thriller, nothing too long?" minlength="10" maxlength="500" required>
+<button class="loop-ask-primary" type="submit">Post sample question</button>
+</form>
+</section>
+<section class="demo-card" id="askPreviewFeed" hidden>
+<p class="kicker" id="feedLabel"></p><h2 id="feedQuestion"></h2>
+<div id="feedAnswers"></div><button class="loop-ask-primary" id="openAnswer" type="button">Answer with a pick</button>
+</section>
+<dialog id="demoAnswer" class="loop-ask-dialog"></dialog>
+<p id="previewNotice" class="hint" role="status"></p>
+</main>
+<script src="/loop2/attribution.js"></script>
+<script src="/loop2/watch-catalog.js"></script>
+<script src="/loop2/watch-picks.js"></script>
+<script src="/community/ask-your-loop.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+let question=null;
+function redraw(){
+  $('askPreviewFeed').hidden=false;
+  $('feedLabel').textContent=question.category+' · Questions';
+  $('feedQuestion').textContent=question.content;
+  $('openAnswer').hidden=question.chosen||question.answers.length>0;
+  LoopAskPreview.renderAnswers($('feedAnswers'),question,{
+    canChoose:true,person:()=> 'Preview answer',
+    choose:async row=>{
+      question.chosen=true;question.selected=row.id;redraw();
+      $('previewNotice').textContent='In Loop, the person who answered would earn 3 trust points.';
+      return {ok:true};
+    }
+  });
+}
+$('questionComposer').addEventListener('submit',e=>{
+  e.preventDefault();
+  question={category:$('category').value,content:$('questionText').value.trim(),answers:[],chosen:false};
+  $('previewNotice').textContent='Sample question posted in this preview only.';redraw();
+});
+$('openAnswer').addEventListener('click',()=>{
+  const options=question.category==='Movies & TV'?LoopWatchCatalog.titles.map(movie=>{
+    const key=LoopAttribution.catalogKey('movies',movie.title);
+    return {id:key,movie,title:movie.title,catalog_key:key};
+  }):[];
+  const dialog=$('demoAnswer');
+  LoopAskPreview.renderComposer(dialog,question,options,async(option,note)=>{
+    question.answers=[{...option,note}];dialog.close();redraw();
+    $('previewNotice').textContent='In the real discussion, only the asker can mark this as the answer.';
+    return {ok:true};
+  });
+  dialog.showModal();
+});
+</script>
+</body>
+</html>
