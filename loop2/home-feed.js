@@ -40,12 +40,12 @@
     }
     return picks;
   }
-  function catalogCards(catalog,categories,guide,prefs,tastes,starter=false,moviePosts=new Map()){
+  function catalogCards(catalog,categories,guide,prefs,tastes,starter=false,moviePosts=new Map(),allMovies=false){
     return categories.flatMap(category=>{
       const Watch=root.LoopWatchPicks;
       if(category==='movies'&&Watch&&root.LoopWatchCatalog){
         const watchPrefs=starter?new Set():Watch.tasteTags({tastes},prefs);
-        return Watch.rankPicks(root.LoopWatchCatalog.titles,'',watchPrefs,moviePosts,8).map((item,index)=>({
+        return Watch.rankPicks(root.LoopWatchCatalog.titles,'',watchPrefs,moviePosts,allMovies?root.LoopWatchCatalog.titles.length:8).map((item,index)=>({
           category,kind:'catalog',title:item.title,detail:item.reason,meta:item.provider+' · US',
           source:starter?'Starter catalog pick':item.match===null?'Catalog pick':Watch.matchLabel(item)+' · catalog pick',
           key:root.LoopAttribution?.catalogKey(category,item.title),movie:item,post:item.post,
@@ -58,7 +58,7 @@
         const tags=item.keywords||[];
         const selectedHits=options.filter(([,label,pattern])=>tags.some(tag=>matches(tag,label)||new RegExp('^(?:'+pattern+')$','i').test(tag))).length;
         const tasteHits=tags.filter(tag=>matches(tastes,tag)).length;
-        return {category,kind:'catalog',title:item.title,detail:item.reason,meta:item.meta,
+        return {category,kind:'catalog',title:item.title,detail:item.reason,meta:item.meta,tags,
           key:root.LoopAttribution?.catalogKey(category,item.title),source:starter?'Starter pick':selectedHits||tasteHits?'Matches your tastes':'From this category',
           score:20+selectedHits*8+tasteHits*4-index/100};
       });
@@ -79,6 +79,7 @@
         score:40+hits*9+(sameArea?6:0)+Math.max(0,6-age/5)};
     });
   }
+  root.LoopHomeRanking={pickTopFive};
   if(typeof module!=='undefined'&&module.exports)module.exports={activeCategories,pickTopFive,catalogCards,communityCards,placePlans};
   const doc=root.document,section=doc?.getElementById('loopTonightPicks');
   if(!section)return;
@@ -92,6 +93,32 @@
     return node;
   };
   let generation=0,activeKey='',lastRun=0,coords=null,locationPending=false,placeAbort=null;
+  const context=root.LoopContextModes,modeSlot=doc.getElementById('loopContextModes');
+  let mode='solo',modeOwner=null,frame=null;
+  function storage(){try{return root.localStorage;}catch{return null;}}
+  const syncModes=context&&modeSlot?context.mount(modeSlot,next=>{
+    mode=next;context.save(storage(),modeOwner,next);syncModes(next);renderFrame();
+  }):null;
+  function rank(items,categories,selection=mode){
+    if(!context||selection==='solo')return pickTopFive(items,categories);
+    const candidates=items.map((item,index)=>({...item,contextIndex:index}));
+    return pickTopFive(context.apply(candidates,selection),categories).map(pick=>items[pick.contextIndex]);
+  }
+  function renderFrame(){
+    if(!frame)return;
+    const picks=rank(frame.items,frame.categories);
+    let message=frame.message;
+    if(!message){
+      message=!picks.length&&mode!=='solo'
+        ? (frame.opts.location?'No picks for this mode yet. Add your location to look nearby.':'No picks for this mode yet. Try another mode.')
+        : !picks.length ? (frame.opts.location?'Add your location to see nearby picks from these categories.':'No picks from these categories yet.')
+        : picks.length<maxPicks?(frame.opts.location?'Use your location to add nearby picks.':'More picks will appear as recommendations become available.'):'';
+    }
+    draw(picks,message,frame.opts);
+  }
+  function showFrame(items,categories,message='',opts={}){
+    frame={items,categories,message,opts};renderFrame();
+  }
   function authUser(){return typeof currentAuthUser==='undefined'?null:currentAuthUser;}
   function authClient(){return typeof loopAuthClient==='undefined'?null:loopAuthClient;}
   function contentCatalog(){return typeof contentRecommendations==='undefined'?{}:contentRecommendations;}
@@ -183,7 +210,7 @@
     if(!response.ok)throw new Error('Nearby picks unavailable');
     const payload=await response.json();
     const direct=(Array.isArray(payload.items)?payload.items:[]).filter(p=>p.loop_match_type==='direct');
-    return guide.rankPlaces(direct,prefs,category,plan.query,{},{}).slice(0,5).map((place,index)=>({
+    return guide.rankPlaces(direct,prefs,category,plan.query,{},{}).slice(0,20).map((place,index)=>({
       category,kind:'place',place,key:root.LoopAttribution?.placeKey(place),title:clean(place.loop_name||place.name),
       source:plan.personalized&&place.loop_guide_matched?'Near you · matches your tastes':'Near you',
       detail:clean(place.loop_full_address||place.display_name||place.loop_short_address),
@@ -198,6 +225,10 @@
   async function refresh(force=false){
     const member=Boolean(root.isProfileMode?.()),profile=member?(root.getProfile?.()||{}):{};
     const prefs=member?(root.guideSettings?.()||{}):{},user=member?authUser():null,client=authClient();
+    const owner=keyUser(member,user);
+    if(modeOwner!==owner){
+      modeOwner=owner;mode=context?.load(storage(),owner)||'solo';syncModes?.(mode);
+    }
     const key=JSON.stringify([member,user?.id||'',profile.tastes||'',profile.location||'',profile.loopRadiusMiles||'',prefs]);
     if(!force&&key===activeKey&&Date.now()-lastRun<180000)return;
     if(activeKey&&JSON.parse(activeKey)[1]!==keyUser(member,user))coords=null;
@@ -209,12 +240,12 @@
     const signal=placeAbort.signal;
     const starter=['movies','music'];
     if(!member){
-      draw(pickTopFive(catalogCards(contentCatalog(),starter,guide,{},'',true),starter),
+      showFrame(catalogCards(contentCatalog(),starter,guide,{},'',true,new Map(),true),starter,
         'Starter picks. Sign in to see recommendations from your own Loop.');
       return;
     }
     let joined=[],failed=false;
-    draw([], 'Finding picks for your Loop…');
+    showFrame([],[],'Finding picks for your Loop…');
     if(user&&client){
       try{joined=(await timed(readRows(client.from('community_memberships').select('category').eq('user_id',user.id)),4500)).map(x=>x.category);}
       catch{failed=true;}
@@ -222,12 +253,11 @@
     if(token!==generation)return;
     const categories=activeCategories(joined,prefs);
     const useStarter=!categories.length,eligible=useStarter?starter:categories;
-    let catalog=catalogCards(contentCatalog(),eligible,guide,prefs,profile.tastes,useStarter);
+    let catalog=catalogCards(contentCatalog(),eligible,guide,prefs,profile.tastes,useStarter,new Map(),true);
     const local=eligible.filter(category=>nearby.has(category));
     const canLocate=Boolean(local.length&&!coords&&root.navigator.geolocation);
     const opts={location:canLocate,communities:Boolean(user&&!joined.length),tastes:useStarter};
-    const initial=pickTopFive(catalog,eligible);
-    if((user&&client&&joined.length)||(coords&&local.length))draw(initial,'Finding more picks…',opts);
+    showFrame(catalog,eligible,'Finding more picks…',opts);
     const pending=[];
     const watch=root.LoopWatchPicks;
     const movieCommunity=user&&eligible.includes('movies')&&watch&&root.LoopWatchCatalog
@@ -252,10 +282,14 @@
     }
     const [settled,moviePosts]=await Promise.all([Promise.allSettled(pending),movieCommunity]);
     if(token!==generation)return;
-    if(moviePosts.size)catalog=catalogCards(contentCatalog(),eligible,guide,prefs,profile.tastes,useStarter,moviePosts);
-    const picks=pickTopFive(catalog.concat(...settled.filter(x=>x.status==='fulfilled').map(x=>x.value)),eligible);
+    if(moviePosts.size)catalog=catalogCards(contentCatalog(),eligible,guide,prefs,profile.tastes,useStarter,moviePosts,true);
+    const items=catalog.concat(...settled.filter(x=>x.status==='fulfilled').map(x=>x.value));
+    failed=failed||settled.some(x=>x.status==='rejected');
+    const message=failed?'Some picks couldn’t load.':useStarter?'Starter picks while your Loop gets to know you.':'';
+    showFrame(items,eligible,message,{...opts,retry:failed});
     const A=root.LoopAttribution;
     if(A&&user){
+      const picks=[...new Set(Object.keys(context?.modes||{solo:1}).flatMap(selection=>rank(items,eligible,selection)))];
       try{
         const exact=await timed(A.postsFor(picks.filter(item=>!item.movie).map(item=>item.key)),3200);
         for(const item of picks)if(!item.post&&item.key&&exact.has(item.key))item.post=exact.get(item.key);
@@ -263,12 +297,7 @@
       try{await timed(A.loadPeople(picks.map(item=>item.post).filter(Boolean)),2300);}catch{}
       if(token!==generation)return;
     }
-    failed=failed||settled.some(x=>x.status==='rejected');
-    const message=failed?'Some picks couldn’t load.':
-      useStarter?'Starter picks while your Loop gets to know you.':
-      !picks.length?(canLocate?'Add your location to see nearby picks from these categories.':'No picks from these categories yet.'):
-      picks.length<maxPicks?(canLocate?'Use your location to add nearby picks.':'More picks will appear as recommendations become available.'):'';
-    draw(picks,message,{...opts,retry:failed});
+    renderFrame();
   }
   function keyUser(member,user){return member?(user?.id||''):'';}
   const apply=root.applyAccountState,save=root.saveGuideSettings;

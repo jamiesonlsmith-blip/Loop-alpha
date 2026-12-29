@@ -36,3 +36,11 @@
 .content-rec .loop-source-empty{font-weight:700}
 .loop-community-match{display:block;margin:3px 0}
 .loop-recommend-button{margin-top:10px}
+
+.loop-context{margin:0 0 12px}
+.loop-context:empty{display:none}
+.loop-context-buttons{display:flex;flex-wrap:wrap;gap:5px}
+.loop-context-buttons button{min-height:44px;border-radius:100px;padding:4px 10px;border:1px solid #acc8b5;background:#fff;color:#245137;font:inherit;font-size:.77rem;font-weight:800;cursor:pointer}
+.loop-context-buttons button[aria-pressed="true"]{background:#f9df8b;border-color:#ad8b37;color:#173d2a;box-shadow:inset 0 0 0 1px #ad8b37}
+.loop-context-buttons button:focus-visible{outline:3px solid #18774c;outline-offset:2px}
+.loop-context-hint{margin:5px 0 0;color:#41634e;font-size:.76rem;line-height:1.35}

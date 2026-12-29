@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Loop · Context Modes preview</title>
+<link rel="stylesheet" href="/loop2/home-feed.css">
+<style>
+body{margin:0;background:#e5f0e6;color:#163f2c;font-family:system-ui,sans-serif}
+main{max-width:740px;margin:0 auto;padding:25px 15px 38px}
+.brand{font-size:2rem;font-weight:900;letter-spacing:-.06em;margin:0 0 4px}
+.intro{font-size:.88rem;margin:0 0 17px;max-width:46ch;line-height:1.45}
+.loop-tonight-card{cursor:default;min-height:64px}
+.loop-tonight-name,.loop-tonight-source{white-space:normal}
+.preview-note{font-size:.75rem;margin:0;color:#3b5d48}
+</style></head>
+<body><main><div class="brand">Loop</div>
+<p class="intro"><strong>Context Modes preview.</strong> Same sample picks, different company. Try a mode, then reload to see it remembered on this device.</p>
+<section class="loop-tonight" aria-labelledby="title">
+<header class="loop-tonight-head"><span class="loop-tonight-kicker">DISCOVER</span><h1 id="title" style="font-size:1.55rem;margin:3px 0 0">Tonight in your Loop</h1></header>
+<div class="loop-context" id="modes"></div><ol class="loop-tonight-picks" id="picks" aria-label="Tonight’s sample picks"></ol>
+<div class="loop-tonight-status" role="status" id="status"></div>
+</section>
+<p class="preview-note">Illustrative venues only. No live locations, community activity or account data is used.</p>
+</main><script src="/loop2/context-modes.js"></script><script src="/loop2/home-feed.js"></script>
+<script>
+const C=LoopContextModes;
+const fixture=Object.freeze([
+  {title:'Juniper Cocktail Bar',category:'restaurants',kind:'place',score:35,place:{type:'bar'},detail:'Cocktail bar'},
+  {title:'Late Slice',category:'restaurants',kind:'place',score:33,place:{type:'restaurant',extratags:{opening_hours:'Mo-Su 22:00-02:00'}},detail:'Pizza · opens at 10 p.m.'},
+  {title:'Candlelight Kitchen',category:'restaurants',kind:'place',score:30,place:{type:'restaurant',extratags:{atmosphere:'intimate'}},detail:'Intimate dining room'},
+  {title:'Corner Burger Kitchen',category:'restaurants',kind:'place',score:28,place:{type:'restaurant',extratags:{kids_menu:'yes'}},detail:'Kids’ menu'},
+  {title:'Dark',category:'movies',kind:'catalog',score:34,movie:{keywords:['mystery','sci-fi']},detail:'Mystery · sci-fi'},
+  {title:'Set It Up',category:'movies',kind:'catalog',score:26,movie:{keywords:['romcom']},detail:'Rom-com'},
+  {title:'The Mitchells vs. the Machines',category:'movies',kind:'catalog',score:24,movie:{keywords:['family','animation']},detail:'Family animation'},
+  {title:'Riverside Playground',category:'parks',kind:'place',score:24,place:{type:'playground'},detail:'Playground'},
+  {title:'Lakeside Lanes',category:'fun-games',kind:'place',score:22,place:{type:'bowling_alley'},detail:'Bowling · groups'}
+]);
+const labels={restaurants:'Restaurants',movies:'Movies & TV',parks:'Parks','fun-games':'Fun & Games'};
+let storage;
+try{storage=window.localStorage;}catch{}
+const sync=C.mount(document.getElementById('modes'),mode=>{C.save(storage,'fixture-preview',mode);render(mode);});
+function render(mode){
+  sync(mode);
+  const picks=LoopHomeRanking.pickTopFive(C.apply(fixture,mode),Object.keys(labels));
+  document.getElementById('picks').replaceChildren(...picks.map(item=>{
+    const li=document.createElement('li');li.innerHTML='<div class="loop-tonight-card"><div class="loop-tonight-card-copy"><span class="loop-tonight-category"></span><strong class="loop-tonight-name"></strong><small class="loop-tonight-source"></small></div></div>';
+    const [category,title,source]=li.querySelectorAll('.loop-tonight-card-copy > *');
+    category.textContent=labels[item.category];title.textContent=item.title;source.textContent=item.detail;
+    return li;
+  }));
+  document.getElementById('status').textContent=picks.length+' sample picks · '+C.modes[mode][0];
+}
+render(C.load(storage,'fixture-preview'));
+</script></body></html>
