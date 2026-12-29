@@ -4,7 +4,7 @@
   'use strict';
   const OPTIONS = {
     restaurants: [
-      ['italian','Italian','italian|pasta|trattoria|risotto'], ['pizza','Pizza','pizza|pizzeria'], ['burgers','Burgers','burger|hamburger'],
+      ['italian','Italian','italian|pasta|trattoria|risotto'], ['pizza','Pizza','pizza|pizzeria'], ['burgers','Burgers','burgers?|hamburgers?'],
       ['fast-food','Quick bites','fast.food|quick.service|casual.eatery|takeaway'],
       ['steak','Steak','steak|steakhouse'], ['seafood','Seafood','seafood|fish|oyster'],
       ['desserts','Desserts','dessert|bakery|ice.cream|pastry'],
@@ -14,6 +14,7 @@
       ['quiet','Quiet atmosphere','quiet|relax|intimate'],['upscale','Upscale dining','fine.dining|upscale|luxury|fine restaurant'],
       ['casual','Casual dining','casual|diner|bistro'],
       ['live-music','Live music','live.music|jazz|music bar'],
+      ['dive-bars','Dive bars','dive.bars?'],['lounges','Cocktail lounges','cocktail.lounges?'],
       ['family-friendly','Family friendly','family|kid.friendly|children']
     ],
     'fun-games':[
@@ -23,8 +24,8 @@
       ['laid-back','Laid-back','lounge|casual|quiet'],['action','Action-packed','laser.tag|paintball|trampoline|adventure']
     ],
     parks:[
-      ['walking','Walking trails','trail|walking|path'],['picnics','Picnics','picnic'],
-      ['playgrounds','Playgrounds','playground'],['family-friendly','Kid friendly','family|kid.friendly|children|playground'],['swimming-pools','Pools & splash pads','swim|pools?|splash.pad|water.park'],['dog-parks','Dog friendly','dog.parks?|dog.friendly'],
+      ['walking','Walking trails','trail|walking|path'],['picnics','Picnics','picnics?'],
+      ['playgrounds','Playgrounds','playgrounds?'],['family-friendly','Kid friendly','family|kid.friendly|children|playground'],['swimming-pools','Pools & splash pads','swim|pools?|splash.pads?|water.park'],['dog-parks','Dog friendly','dog.parks?|dog.friendly'],
       ['scenic','Scenic','scenic|lake|river|nature']
     ],
     auto:[
@@ -156,7 +157,7 @@
   };
   const DISCOVERY_QUERIES={
     restaurants:{italian:'italian restaurant',pizza:'pizza restaurant',burgers:'burger restaurant',seafood:'seafood restaurant',
-      steak:'steakhouse',sushi:'sushi restaurant',haitian:'haitian restaurant',vegetarian:'vegetarian restaurant',
+      steak:'steakhouse',sushi:'sushi restaurant','dive-bars':'dive bar','lounges':'cocktail lounge',haitian:'haitian restaurant',vegetarian:'vegetarian restaurant',
       'family-friendly':'family friendly restaurant',outdoors:'outdoor dining',quiet:'quiet restaurant',upscale:'fine dining'},
     parks:{'swimming-pools':'park with swimming pool','family-friendly':'family park with playground',
       'dog-parks':'dog park',playgrounds:'park with playground',walking:'walking trail park',picnics:'picnic park',scenic:'scenic park'},

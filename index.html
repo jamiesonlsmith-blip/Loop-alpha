@@ -307,6 +307,7 @@
 <link rel="stylesheet" href="/loop2/watch-picks.css">
 <link rel="stylesheet" href="/loop2/featured-categories.css">
 <link rel="stylesheet" href="/ui/line-icons.css">
+<link rel="stylesheet" href="/social/taste-quiz.css">
 <script src="/ui/line-icons.js"></script>
 </head>
 <body>
@@ -972,8 +973,9 @@
 </div>
 </dialog>
 
-<dialog id="profileSetupDialog" class="account-dialog">
-<form class="account-form" onsubmit="event.preventDefault()">
+<dialog id="profileSetupDialog" class="account-dialog" aria-label="Create your Loop profile">
+<form class="account-form" onsubmit="openSignupTasteQuiz(event)">
+<div id="signupAccountDetails">
 <h2 id="profileSetupTitle">Create your Loop profile</h2>
 <p id="profileSetupIntro" class="form-intro">Give Loop enough context to personalize your experience. You do not need to enter an exact street address — a city, neighborhood, or general home area is enough.</p>
 <div class="field"><label for="setupName">Name</label><input id="setupName" autocomplete="name" required></div>
@@ -984,26 +986,14 @@
 </div>
 <div class="field"><label for="setupLocation">Home area</label><input id="setupLocation" autocomplete="address-level2" placeholder="City, neighborhood, or region" required></div>
 <div class="field"><label for="setupRole">Work title <span class="meta">(optional)</span></label><input id="setupRole" autocomplete="organization-title"></div>
-<div class="field">
-<label>Your preferences <span class="meta">(optional)</span></label>
-<input id="setupTastes" type="hidden">
-<div id="setupInterestPicker" class="interest-picker" aria-label="Choose your starting preferences">
-<button type="button" class="interest-chip" data-interest="Restaurants" aria-pressed="false" onclick="toggleSetupInterest(this)">Restaurants</button>
-<button type="button" class="interest-chip" data-interest="Music" aria-pressed="false" onclick="toggleSetupInterest(this)">Music</button>
-<button type="button" class="interest-chip" data-interest="Travel" aria-pressed="false" onclick="toggleSetupInterest(this)">Travel</button>
-<button type="button" class="interest-chip" data-interest="Movies &amp; TV" aria-pressed="false" onclick="toggleSetupInterest(this)">Movies &amp; TV</button>
-<button type="button" class="interest-chip" data-interest="Retail &amp; Shopping" aria-pressed="false" onclick="toggleSetupInterest(this)">Retail &amp; Shopping</button>
-<button type="button" class="interest-chip" data-interest="Home Services" aria-pressed="false" onclick="toggleSetupInterest(this)">Home Services</button>
-<button type="button" class="interest-chip" data-interest="Auto" aria-pressed="false" onclick="toggleSetupInterest(this)">Auto</button>
-<button type="button" class="interest-chip" data-interest="Health &amp; Wellness" aria-pressed="false" onclick="toggleSetupInterest(this)">Health &amp; Wellness</button>
-<button type="button" class="interest-chip" data-interest="Parks &amp; Outdoors" aria-pressed="false" onclick="toggleSetupInterest(this)">Parks &amp; Outdoors</button>
+<div class="dialog-actions"><button type="button" class="secondary" onclick="backToOnboarding()">Back</button><button id="profileSetupSubmit" type="submit" class="primary">Continue to taste quiz</button></div>
 </div>
-<small class="interest-help">What should Loop help you discover first? Pick any that fit. This is only a starting point — Loop will refine your preferences as you use the app.</small>
-</div>
+<div id="signupTasteQuiz" class="loop-taste-quiz" hidden></div>
 <div id="profileSetupMessage" class="auth-message" role="status"></div>
-<div class="dialog-actions"><button type="button" class="secondary" onclick="backToOnboarding()">Back</button><button id="profileSetupSubmit" type="button" class="primary" onclick="createAlphaProfile()">Create profile</button></div>
 </form>
 </dialog>
+
+<dialog id="retakeTasteQuizDialog" class="loop-quiz-retake" aria-label="Retake taste quiz"><div id="profileTasteQuiz" class="loop-taste-quiz"></div></dialog>
 
 <dialog id="signInDialog" class="account-dialog">
 <form class="account-form" onsubmit="signInAccount(event)">
@@ -1168,6 +1158,7 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script src="/brain/loop-guide.js"></script>
 <script src="/social/reputation-progress.js"></script>
+<script src="/social/taste-quiz.js"></script>
 <script>
     const drawer=document.getElementById('drawer'),scrim=document.getElementById('scrim'),loopWallpaper=document.getElementById('loopWallpaper'),home=document.getElementById('home'),categoryPage=document.getElementById('categoryPage'),communityPage=document.getElementById('communityPage'),profile=document.getElementById('profile'),activityPage=document.getElementById('activityPage'),messengerPage=document.getElementById('messengerPage'),placePage=document.getElementById('placePage'),savedPage=document.getElementById('savedPage'),settingsPage=document.getElementById('settingsPage'),trustPage=document.getElementById('trustPage'),aboutPage=document.getElementById('aboutPage'),privacyPage=document.getElementById('privacyPage'),termsPage=document.getElementById('termsPage'),howLoopWorksPage=document.getElementById('howLoopWorksPage'),communityGuidelinesPage=document.getElementById('communityGuidelinesPage'),contactSupportPage=document.getElementById('contactSupportPage'),results=document.getElementById('results'),statusEl=document.getElementById('status'),q=document.getElementById('q');
     let deferredInstallPrompt=null;
@@ -1757,8 +1748,6 @@
     function requireProfile(feature){if(isProfileMode())return true;const gate=document.getElementById('accountGateDialog'),saved=getProfile(),primary=document.getElementById('accountGatePrimary');if(authBackendReady){document.getElementById('accountGateTitle').textContent='Sign in to use '+feature;document.getElementById('accountGateCopy').textContent=featureCopy(feature)+' Sign in or create a Loop account to continue.';if(primary)primary.textContent='Sign in or create account'}else{document.getElementById('accountGateTitle').textContent=saved.name?'Continue your profile to use '+feature:'Create a profile to use '+feature;document.getElementById('accountGateCopy').textContent=saved.name?featureCopy(feature)+' Your saved device profile can be resumed without creating another profile.':featureCopy(feature);if(primary)primary.textContent=saved.name?'Continue as '+firstNameFor(saved.name):'Create profile'}if(!gate.open)gate.showModal();return false}
     function greetingForNow(){const hour=new Date().getHours();return hour<12?'Good morning':hour<17?'Good afternoon':'Good evening'}
     function firstNameFor(name){return String(name||'').trim().split(/\s+/)[0]||'there'}
-    function setSetupInterestSelections(value){const selected=new Set(String(value||'').split(',').map(x=>x.trim()).filter(Boolean));document.querySelectorAll('#setupInterestPicker .interest-chip').forEach(button=>button.setAttribute('aria-pressed',String(selected.has(button.dataset.interest))));const input=document.getElementById('setupTastes');if(input)input.value=[...selected].join(', ')}
-    function toggleSetupInterest(button){button.setAttribute('aria-pressed',button.getAttribute('aria-pressed')==='true'?'false':'true');const selected=[...document.querySelectorAll('#setupInterestPicker .interest-chip[aria-pressed="true"]')].map(x=>x.dataset.interest);document.getElementById('setupTastes').value=selected.join(', ')}
     function applyAccountState(){
       const mode=getAccountMode(),data=getProfile(),member=document.getElementById('memberProfileContent'),guest=document.getElementById('guestProfileCard'),edit=document.getElementById('profileEditButton'),homeAvatar=document.getElementById('homeMiniAvatar'),loopLabel=document.getElementById('currentLoopLabel'),drawerAvatar=document.getElementById('drawerAccountAvatar'),drawerName=document.getElementById('drawerAccountName'),drawerMeta=document.getElementById('drawerAccountMeta'),drawerHomeLoop=document.getElementById('drawerHomeLoop'),drawerSignIn=document.getElementById('drawerSignIn'),drawerSignOut=document.getElementById('drawerSignOut'),greetingKicker=document.getElementById('homeGreetingKicker'),greetingName=document.getElementById('homeGreetingName'),guestNudge=document.getElementById('guestHomeNudge'),guestNudgeTitle=document.getElementById('guestNudgeTitle'),guestNudgeCopy=document.getElementById('guestNudgeCopy'),guestProfileAction=document.getElementById('guestProfileAction'),memberBadge=document.getElementById('memberHomeBadge'),memberContext=document.getElementById('memberHomeContext'),communityTeaser=document.getElementById('memberCommunityTeaser'),communityAvatar=document.getElementById('communityAvatar');
       const signedIn=isProfileMode();
@@ -1814,13 +1803,26 @@
         const result=await loopAuthClient.from('profiles').select('display_name,home_area,work_title,tastes,avatar_url,reputation_score,home_loop_radius_miles,preference_settings,public_interests,share_communities,allow_messages,age_years,share_age').eq('id',user.id).maybeSingle();
         if(!result.error)row=result.data;
       }catch{}
-      const meta=user.user_metadata||{},cached={
+      if(currentAuthUser?.id!==user.id)return;
+      const meta=user.user_metadata||{},guide=window.LoopGuide;
+      let preferences=row?.preference_settings||{};
+      const seed=window.LoopTasteQuiz?.signupSeed(meta,row,guide);
+      if(seed){
+        try{
+          const prior=JSON.stringify(row.preference_settings);
+          const saved=await loopAuthClient.from('profiles').update({preference_settings:seed})
+            .eq('id',user.id).eq('preference_settings',prior).select('id').maybeSingle();
+          if(!saved.error&&saved.data?.id===user.id)preferences=seed;
+        }catch{ /* Saved taste summary still permits discovery if the seed cannot sync. */ }
+      }
+      if(currentAuthUser?.id!==user.id)return;
+      const cached={
         name:row?.display_name||meta.display_name||String(user.email||'').split('@')[0]||'Loop member',
         email:user.email||'',
         location:row?.home_area||meta.home_area||'',
         role:row?.work_title||meta.work_title||'',
         tastes:row?.tastes||meta.tastes||'',
-        preferenceSettings:window.LoopGuide?.normalize(row?.preference_settings||{}),
+        preferenceSettings:guide?.normalize(preferences),
         reputationScore:Math.max(0,Math.min(10,Number(row?.reputation_score)||0)),
         loopRadiusMiles:Math.max(30,Math.min(100,Number(row?.home_loop_radius_miles)||30)),
         avatarUrl:row?.avatar_url||'',publicInterests:row?.public_interests||'',
@@ -1886,11 +1888,11 @@
       document.getElementById('setupEmail').value=data.email||'';
       document.getElementById('setupLocation').value=data.location||legacy.location||'';
       document.getElementById('setupRole').value=data.role||legacy.role||'';
-      setSetupInterestSelections(data.tastes||'');
+      resetSignupTasteQuiz(data);
       document.getElementById('setupPassword').value='';document.getElementById('setupPasswordConfirm').value='';resetPasswordVisibility('setupPassword');resetPasswordVisibility('setupPasswordConfirm');setAuthMessage('profileSetupMessage','');
-      const passwordFields=document.getElementById('authPasswordFields'),submit=document.getElementById('profileSetupSubmit'),title=document.getElementById('profileSetupTitle'),intro=document.getElementById('profileSetupIntro');
+      const passwordFields=document.getElementById('authPasswordFields'),title=document.getElementById('profileSetupTitle'),intro=document.getElementById('profileSetupIntro');
       passwordFields.hidden=!authBackendReady;document.getElementById('setupPassword').required=authBackendReady;document.getElementById('setupPasswordConfirm').required=authBackendReady;
-      title.textContent=authBackendReady?'Create your Loop account':'Create your Loop profile';intro.textContent=authBackendReady?'Create one secure identity for your recommendations, Community activity, Messenger and personalized Loop experience.':'Give Loop enough context to personalize your experience. You do not need to enter an exact street address — a city, neighborhood, or general home area is enough.';submit.textContent=authBackendReady?'Create account':'Create profile';
+      title.textContent=authBackendReady?'Create your Loop account':'Create your Loop profile';intro.textContent=authBackendReady?'Create one secure identity for your recommendations, Community activity, Messenger and personalized Loop experience.':'Give Loop enough context to personalize your experience. You do not need to enter an exact street address — a city, neighborhood, or general home area is enough.';
       if(!setup.open)setup.showModal();
     }
     function backToOnboarding(){const setup=document.getElementById('profileSetupDialog');if(setup.open)setup.close();openOnboarding()}
@@ -1899,27 +1901,83 @@
     function continueAsGuest(){localStorage.setItem(ACCOUNT_MODE_KEY,'guest');localStorage.removeItem(SIGNED_OUT_KEY);if(authBackendReady)localStorage.removeItem(AUTH_MIGRATION_KEY);const onboarding=document.getElementById('onboardingDialog');if(onboarding.open)onboarding.close();applyAccountState();showHome();notify('Browsing Loop as a guest')}
     function openSignOut(){if(!isProfileMode())return;closeMenu();const dialog=document.getElementById('signOutDialog'),copy=document.getElementById('signOutCopy'),note=document.getElementById('signOutNote');if(authBackendReady){copy.textContent='You’ll switch back to guest mode on this device.';note.textContent='Your Loop account and profile stay safely connected to your email. Sign back in anytime to restore this account.'}else{copy.textContent='You’ll switch back to guest mode. Your Alpha profile stays saved on this device so you can return to it later.';note.textContent='This is still a device-only Alpha profile until real authentication is connected.'}if(!dialog.open)dialog.showModal()}
     async function signOutToGuest(){const dialog=document.getElementById('signOutDialog');if(dialog.open)dialog.close();if(authBackendReady&&loopAuthClient){try{await loopAuthClient.auth.signOut({scope:'local'})}catch(error){console.warn('Loop sign out:',error)}}currentAuthUser=null;localStorage.setItem(ACCOUNT_MODE_KEY,'guest');localStorage.setItem(SIGNED_OUT_KEY,'1');if(authBackendReady)localStorage.removeItem(PROFILE_KEY);applyAccountState();showHome();notify('Signed out — browsing as a guest')}
-    async function createAlphaProfile(event){
+    let signupQuizController=null,signupQuizBase={};
+    let signupInFlight=false;
+    function resetSignupTasteQuiz(base={}){
+      signupQuizController?.destroy();signupQuizController=null;signupQuizBase=base;
+      document.getElementById('signupAccountDetails').hidden=false;
+      document.getElementById('signupTasteQuiz').hidden=true;
+    }
+    function openSignupTasteQuiz(event){
+      event?.preventDefault();
+      if(signupInFlight)return;
+      const form=document.querySelector('#profileSetupDialog form');
+      if(!form.reportValidity())return;
+      if(authBackendReady){
+        const password=document.getElementById('setupPassword').value,confirm=document.getElementById('setupPasswordConfirm').value;
+        if(password.length<8){setAuthMessage('profileSetupMessage','Use a password with at least 8 characters.');return;}
+        if(password!==confirm){setAuthMessage('profileSetupMessage','Those passwords do not match.');return;}
+      }
+      setAuthMessage('profileSetupMessage','');
+      const basePanel=document.getElementById('signupAccountDetails'),quiz=document.getElementById('signupTasteQuiz');
+      basePanel.hidden=true;quiz.hidden=false;
+      if(signupQuizController){signupQuizController.focus();return;}
+      signupQuizController=window.LoopTasteQuiz.mount(quiz,{
+        previous:signupQuizBase.preferenceSettings,finishLabel:authBackendReady?'Create account':'Create profile',
+        onBack:()=>{if(signupInFlight)return;quiz.hidden=true;basePanel.hidden=false;setAuthMessage('profileSetupMessage','');document.getElementById('profileSetupSubmit').focus();},
+        onSkip:()=>createAlphaProfile(null,null),onFinish:result=>createAlphaProfile(null,result)
+      });
+    }
+    function retakeLoopTasteQuiz(){
+      if(!requireProfile('personalized preferences'))return;
+      const dialog=document.getElementById('retakeTasteQuizDialog'),panel=document.getElementById('profileTasteQuiz');
+      if(dialog.open)return;
+      const initial=getProfile(),viewer=currentAuthUser?.id||'';
+      let saving=false;
+      function preventCancel(event){if(saving)event.preventDefault();}
+      dialog.addEventListener('cancel',preventCancel);
+      dialog.showModal();
+      const view=window.LoopTasteQuiz.mount(panel,{
+        previous:initial.preferenceSettings,retake:true,finishLabel:'Save my tastes',
+        onBack:()=>{if(!saving)dialog.close();},
+        onFinish:async result=>{
+          if(saving)return;
+          if(!isProfileMode()||(currentAuthUser?.id||'')!==viewer)throw new Error('Account changed');
+          saving=true;
+          try{
+            if(authBackendReady&&viewer&&loopAuthClient){
+              const {error}=await loopAuthClient.from('profiles').update({tastes:result.tastes,preference_settings:result.preferenceSettings}).eq('id',viewer);
+              if(error)throw error;
+              if(currentAuthUser?.id!==viewer)throw new Error('Account changed');
+            }
+            localStorage.setItem(PROFILE_KEY,JSON.stringify({...getProfile(),tastes:result.tastes,preferenceSettings:result.preferenceSettings}));
+            applyAccountState();dialog.close();notify('Taste profile updated');showHome();
+          }finally{saving=false;}
+        }
+      });
+      dialog.addEventListener('close',()=>{dialog.removeEventListener('cancel',preventCancel);view.destroy();},{once:true});
+    }
+    async function createAlphaProfile(event,tasteResult=null){
       if(event)event.preventDefault();
-      const form=document.querySelector('#profileSetupDialog form');if(form&&!form.reportValidity())return;
-      const data={name:document.getElementById('setupName').value.trim(),email:document.getElementById('setupEmail').value.trim(),location:document.getElementById('setupLocation').value.trim(),role:document.getElementById('setupRole').value.trim(),tastes:document.getElementById('setupTastes').value.trim(),loopRadiusMiles:30,reputationScore:0};
+      if(signupInFlight)return;
+      const data={name:document.getElementById('setupName').value.trim(),email:document.getElementById('setupEmail').value.trim(),location:document.getElementById('setupLocation').value.trim(),role:document.getElementById('setupRole').value.trim(),tastes:tasteResult?.tastes??signupQuizBase.tastes??'',preferenceSettings:tasteResult?.preferenceSettings??signupQuizBase.preferenceSettings,loopRadiusMiles:30,reputationScore:0};
       if(!data.name||!data.email||!data.location)return;
       if(!authBackendReady){
         localStorage.setItem(PROFILE_KEY,JSON.stringify(data));localStorage.setItem(ACCOUNT_MODE_KEY,'profile');localStorage.removeItem(SIGNED_OUT_KEY);
         const setup=document.getElementById('profileSetupDialog');if(setup.open)setup.close();applyAccountState();showHome();notify('Your Loop profile is ready');setTimeout(maybeOfferNotifications,1200);return;
       }
-      const password=document.getElementById('setupPassword').value,confirm=document.getElementById('setupPasswordConfirm').value,button=document.getElementById('profileSetupSubmit');
+      const password=document.getElementById('setupPassword').value,confirm=document.getElementById('setupPasswordConfirm').value;
       if(password.length<8){setAuthMessage('profileSetupMessage','Use a password with at least 8 characters.');return}
       if(password!==confirm){setAuthMessage('profileSetupMessage','Those passwords do not match.');return}
-      button.disabled=true;button.textContent='Creating…';setAuthMessage('profileSetupMessage','');
+      signupInFlight=true;setAuthMessage('profileSetupMessage','');
       try{
-        const {data:result,error}=await loopAuthClient.auth.signUp({email:data.email,password,options:{emailRedirectTo:authRedirect('?auth=verified'),data:{display_name:data.name,home_area:data.location,work_title:data.role,tastes:data.tastes}}});
+        const {data:result,error}=await loopAuthClient.auth.signUp({email:data.email,password,options:{emailRedirectTo:authRedirect('?auth=verified'),data:{display_name:data.name,home_area:data.location,work_title:data.role,tastes:data.tastes,...(tasteResult?{loop_taste_quiz_v1:tasteResult.preferenceSettings.categories}:{})}}});
         if(error)throw error;
         localStorage.removeItem(AUTH_MIGRATION_KEY);
         if(result.session?.user){await syncAuthenticatedUser(result.session.user);document.getElementById('profileSetupDialog').close();showHome();notify('Your Loop account is ready');setTimeout(maybeOfferNotifications,1200)}
         else{localStorage.setItem(ACCOUNT_MODE_KEY,'guest');document.getElementById('verificationCopy').textContent='If this is a new Loop account, we sent a verification link to '+data.email+'. If that email is already connected to Loop, a second account was not created. Sign in with your existing password or reset it.';document.getElementById('profileSetupDialog').close();const verification=document.getElementById('verificationDialog');if(!verification.open)verification.showModal()}
       }catch(error){const authError=String(error?.message||'');const duplicate=error?.code==='user_already_exists'||/already (registered|exists|in use)/i.test(authError);setAuthMessage('profileSetupMessage',duplicate?'That email is already connected to a Loop account. Sign in with your existing password or reset it.':(authError||'Loop could not create that account. Please try again.'))}
-      finally{button.disabled=false;button.textContent='Create account'}
+      finally{signupInFlight=false;}
     }
     async function signInAccount(event){
       event.preventDefault();if(!authBackendReady||!loopAuthClient){setAuthMessage('signInMessage','Real account sign-in is not connected yet.');return}
