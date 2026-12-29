@@ -91,8 +91,10 @@
   function setAttribution(node,post,fallback=''){
     if(!node)return;
     node.replaceChildren();node.hidden=!post&&!fallback;
+    node.dataset.loopShareMember=post?'1':'0';node.dataset.loopShareMatch='';
     if(!post){if(fallback)node.append(simple('span','loop-source-empty',fallback));return;}
     const data=info(post),line=simple('span','loop-source-byline'),name=simple('b','',data.name);
+    if(data.match!=null)node.dataset.loopShareMatch=String(data.match);
     const avatar=simple('span','loop-source-avatar');
     if(root.LoopProfiles?.avatarHTML){
       const t=doc.createElement('template');t.innerHTML=root.LoopProfiles.avatarHTML(data.card?.avatar_url,data.name,'loop-source-avatar');
@@ -157,6 +159,7 @@
       const data=info(post);
       const name=node.closest('.c1-byline')?.querySelector('b');
       if(name&&data.card)name.textContent=data.name;
+      node.dataset.loopShareMember='1';node.dataset.loopShareMatch=data.match==null?'':String(data.match);
       node.textContent=metaText(data)||'Recommended by a Loop member';
     }
   }

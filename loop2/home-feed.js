@@ -98,6 +98,14 @@
   function action(label,callback){
     const node=el('button','loop-tonight-action',label);node.type='button';node.addEventListener('click',callback);actions.append(node);
   }
+  function shareItem(item,source){
+    const S=root.LoopSharePicks;
+    const metadata=S.sourceData(source);
+    return {title:item.kind==='community'?S.postTitle(item.post):item.title,
+      category:item.category,member:!!item.post||metadata.member,
+      match:item.movie?.match??metadata.match,
+      matchKind:item.movie?.match!=null?item.movie.matchKind?.split(' ')[0].toLowerCase():'peer'};
+  }
   function showDetail(item){
     if(item.kind==='place'&&typeof root.openSearchPlace==='function'){
       const place=item.place;
@@ -133,6 +141,7 @@
       if(link)where.append(link);
       dialog.append(where);
     }
+    if(root.LoopSharePicks)buttons.append(root.LoopSharePicks.cardButton(()=>shareItem(item,byline)));
     dialog.append(byline,el('p','',item.detail),buttons);
     dialog.addEventListener('close',()=>dialog.remove(),{once:true});
     doc.body.append(dialog);dialog.showModal();
@@ -150,7 +159,12 @@
         const byline=el('span','loop-source');root.LoopAttribution?.setAttribution(byline,item.post);copy.append(byline);
       }
       button.append(item.movie&&root.LoopWatchPicks?root.LoopWatchPicks.artNode(item.movie,'loop-tonight-watch-art'):icon,copy,el('span','loop-tonight-chevron','›'));
-      button.addEventListener('click',()=>showDetail(item));li.append(button);section.append(li);
+      button.addEventListener('click',()=>showDetail(item));li.append(button);
+      if(root.LoopSharePicks){
+        li.classList.add('loop-share-row');
+        li.append(root.LoopSharePicks.cardButton(()=>shareItem(item,copy.querySelector('.loop-source'))));
+      }
+      section.append(li);
     }
     status.textContent=message;actions.replaceChildren();
     if(opts.location)action(locationPending?'Finding your location…':'Use my location',()=>locate(true));

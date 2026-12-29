@@ -1,0 +1,17 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Loop · Shareable pick cards preview</title><link rel="stylesheet" href="/loop2/share-picks.css">
+<style>
+body{margin:0;background:#e5f0e6;color:#163f2c;font:1rem system-ui,sans-serif}
+main{max-width:630px;margin:auto;padding:28px 16px}.brand{font-size:2.2rem;letter-spacing:-.07em;font-weight:900}
+h1{font-size:1.55rem;margin:.4rem 0}.intro{font-size:.9rem;line-height:1.5;margin:0 0 16px;max-width:50ch}
+article{background:white;border:1px solid #a9cbb5;border-radius:20px;padding:15px;margin:9px 0}
+article h2{margin:4px 0 8px;font-size:1.12rem}article span{font-size:.8rem;color:#3d654d}
+</style></head><body><main>
+<div class="brand">Loop</div><h1>Shareable pick cards</h1>
+<p class="intro">Try sharing a sample pick. Save the green-and-gold image or copy its text for a group chat. Match scores and recommendation status below are illustrative.</p>
+<article><span>Movies &amp; TV · Sample member pick</span><h2>The Mitchells vs. the Machines</h2><div id="movie"></div></article>
+<article><span>Restaurants · Sample listing, no member recommendation</span><h2>Corner Burger Kitchen</h2><div id="place"></div></article>
+</main><script src="/loop2/share-picks.js"></script><script>
+document.querySelector('#movie').append(LoopSharePicks.cardButton({title:'The Mitchells vs. the Machines',category:'movies',match:92,member:true}));
+document.querySelector('#place').append(LoopSharePicks.cardButton({title:'Corner Burger Kitchen',category:'restaurants'}));
+</script></body></html>
