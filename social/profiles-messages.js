@@ -278,12 +278,14 @@ async function unblockMember(id){
  if(!uuid(id)||!me())return;
  const {error}=await db().from('loop_blocks').delete().eq('blocker_id',me().id).eq('blocked_id',id);
  if(error){notify('Could not unblock this member.');return;}
+ window.dispatchEvent(new Event('loop:blocks-changed'));
  await loadInbox();notify('Member unblocked');
 }
 async function blockMember(id){
  if(!uuid(id)||!me()||!confirm('Block this member? They will not be able to send you more messages, and you will not be able to message them.'))return;
  const {error}=await db().from('loop_blocks').insert({blocker_id:me().id,blocked_id:id});
  if(error&&error.code!=='23505'){notify('Unable to block: '+error.message);return;}
+ window.dispatchEvent(new Event('loop:blocks-changed'));
  state.thread=null;await loadInbox();notify('Member blocked. You can manage blocks in a future safety update.');
 }
 function setupDialogs(){

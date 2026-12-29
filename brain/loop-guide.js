@@ -128,9 +128,10 @@
       return !exclusions.some(excluded=>name.includes(excluded.replace(/[^a-z0-9]+/g,'')));
     }).map((place,index)=>({ ...scorePlace(place,prefs,cat,query,activity),index }));
     // Direct matches outrank related fallbacks; discovery may consider verified peers.
+    const feedback=({place})=>opts.worthIt?.score({key:root.LoopAttribution?.placeKey(place),category:cat,tags:opts.worthIt.placeTags(cat,place)})||0;
     scored.sort((a,b)=>b.direct-a.direct ||
       (opts.discovery?((peerEvidence(b.place)?.rank||0)-(peerEvidence(a.place)?.rank||0)):0) ||
-      b.extra-a.extra || a.index-b.index);
+      (b.extra+feedback(b))-(a.extra+feedback(a)) || a.index-b.index);
     return scored.map(({place,reason,extra})=>({
       ...place,
       loop_guide_reason: reason,

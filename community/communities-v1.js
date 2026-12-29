@@ -130,7 +130,7 @@
       const n=counts(p.id),own=p.user_id===user()?.id,joined=state.joined.has(p.category);
       const asking=Boolean(p.ask_enabled),skip=p.topic==='Skip it';
       const replies=(asking?[]:n.replies).slice().sort((a,b)=>new Date(a.created_at)-new Date(b.created_at));
-      return '<article class="c1-post"><div class="c1-post-head"><button type="button" class="loop-contributor" data-loop-member="'+latestId(p.user_id)+'">'+
+      return '<article class="c1-post" data-worth-post="'+latestId(p.id)+'"><div class="c1-post-head"><button type="button" class="loop-contributor" data-loop-member="'+latestId(p.user_id)+'">'+
         '<span class="loop-mini-member" data-loop-member-avatar="'+latestId(p.user_id)+'">'+safe(initialsFor(p.author_name))+'</span>'+
         '<span class="c1-byline"><b>'+safe(p.author_name)+'</b><span class="loop-rep" data-loop-reputation="'+latestId(p.user_id)+'"></span><small>'+categoryIcon(p.category)+' '+safe(categoryLabel(p.category))+
         (p.area?' · '+safe(p.area):'')+' · '+displayDate(p.created_at)+'</small>'+
@@ -142,11 +142,16 @@
         '<div class="c1-post-actions"><button class="'+(n.liked?'on':'')+'" data-action="like" data-id="'+latestId(p.id)+'">'+icon('heart',n.liked?'loop-icon-solid':'')+' Helpful · '+n.likes.length+'</button>'+
         (asking?'':'<button data-action="reply" data-id="'+latestId(p.id)+'">'+icon('message')+' Reply · '+n.replies.length+'</button>')+
         '<button class="'+(n.saved?'on':'')+'" data-action="save" data-id="'+latestId(p.id)+'">'+icon('bookmark',n.saved?'loop-icon-solid':'')+(n.saved?' Saved':' Save')+'</button>'+
-        '<button data-action="explore" data-category="'+safe(p.category)+'">'+icon('search')+' Explore</button>'+
+        '<button data-action="explore" data-id="'+latestId(p.id)+'" data-category="'+safe(p.category)+'">'+icon('search')+' Explore</button>'+
         (!joined?'<button data-action="join" data-category="'+safe(p.category)+'">+ Join</button>':'')+
         (own?'<button data-action="remove" data-id="'+latestId(p.id)+'">Delete</button>':'')+
         '</div></article>';
     }).join('');
+    const worth=window.LoopWorthIt;
+    if(worth){
+      const byPost=new Map(posts.map(post=>[post.id,post]));
+      for(const card of box.querySelectorAll('[data-worth-post]'))worth.badge(card.querySelector('.c1-post-body'),worth.targetPost(byPost.get(card.dataset.worthPost)));
+    }
     const note=document.getElementById('c1Note');
     note.textContent=state.tab==='Nearby'?'Nearby matches your profile’s general home area, not GPS distance.':state.tab==='Trending'?'Trending reflects recent helpful reactions and replies, not inflated sample counts.':'Recommendations are shared by actual Loop members. Helpfulness and relevance matter more than popularity.';
     const S=window.LoopSharePicks;
@@ -235,6 +240,7 @@
     if(exists){const i=current.findIndex(row=>row.post_id===id&&row.user_id===user().id);if(i>=0)current.splice(i,1)}
     else current.push({post_id:id,user_id:user().id});
     draw();
+    if(!exists&&kind==='save')window.LoopWorthIt?.queue(window.LoopWorthIt.targetPost(post));
     if(!exists&&kind==='like')recordReputationEvent('interaction','community-like:'+id,post.category);
   }
   async function removePost(id){
@@ -429,7 +435,7 @@
     if(action==='like'||action==='save')await toggleReaction(id,action);
     if(action==='reply')window.openCommunityReply(id);
     if(action==='remove')await removePost(id);
-    if(action==='explore')openCategory(cat);
+    if(action==='explore'){window.LoopWorthIt?.queue(window.LoopWorthIt.targetPost(state.posts.find(p=>p.id===id)));openCategory(cat);}
   });
   function initBulletin(){
     const menuLink=[...document.querySelectorAll('.drawer-link')].find(btn=>btn.getAttribute('onclick')==='showNotifications()');
