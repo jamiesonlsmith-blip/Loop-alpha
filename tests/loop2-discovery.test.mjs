@@ -64,6 +64,7 @@ test('tapping a category starts a profile-tailored query without requiring typin
   const {createContext}=await import('node:vm');
   const source=await readFile(new URL('../loop2/discovery-ui.js',import.meta.url),'utf8');
   const calls=[],input={value:'',addEventListener(){}};
+  let member=true,profile={tastes:'Italian'};
   const ids={
     loop2DiscoveryBanner:{hidden:true,after(node){this.tastes=node;}},
     loop2DiscoveryTitle:{textContent:''},
@@ -92,8 +93,8 @@ test('tapping a category starts a profile-tailored query without requiring typin
       openCategory:()=>{},
       guideSettings:()=>guide.normalize({categories:{restaurants:['italian']}}),
       findPlaces:()=>calls.push(input.value),
-      isProfileMode:()=>true,
-      getProfile:()=>({tastes:'Italian'}),
+      isProfileMode:()=>member,
+      getProfile:()=>profile,
       applyAccountState:()=>{},
       saveGuideSettings:async()=>{}
     }
@@ -105,6 +106,24 @@ test('tapping a category starts a profile-tailored query without requiring typin
   assert.equal(ids.loop2DiscoveryTitle.textContent,'Restaurants picked for your tastes');
   assert.equal(ids.loop2DiscoveryBanner.tastes.children[1].textContent,'Italian');
   assert.equal(ids.loop2DiscoveryBanner.tastes.children[1]['aria-pressed'],'true');
+
+  context.window.openCategory('movies');
+  assert.equal(ids.loop2DiscoveryTitle.textContent,'Find your next watch');
+  assert.match(ids.loop2DiscoveryDetails.textContent,/genres or moods/);
+  assert.doesNotMatch(ids.loop2DiscoveryDetails.textContent,/nearby|location|places/i);
+
+  profile={tastes:'Dark sci-fi, slow-burn mystery'};
+  context.window.openCategory('movies');
+  assert.equal(ids.loop2DiscoveryTitle.textContent,'Picked for your tastes');
+  assert.match(ids.loop2DiscoveryDetails.textContent,/For you:.*Sci-fi/);
+  assert.doesNotMatch(ids.loop2DiscoveryDetails.textContent,/nearby|location|places/i);
+
+  member=false;
+  context.window.openCategory('movies');
+  assert.equal(ids.loop2DiscoveryTitle.textContent,'Find your next watch');
+  assert.match(ids.loop2DiscoveryDetails.textContent,/title, genre or mood/);
+  assert.doesNotMatch(ids.loop2DiscoveryDetails.textContent,/nearby|location|places/i);
+
 });
 
 test('category-first Loop 2.0 shows recommendations before map and ignores stale map selections',async()=>{

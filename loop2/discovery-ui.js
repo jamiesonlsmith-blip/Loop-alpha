@@ -69,7 +69,7 @@
     if(typeof window.syncCategoryPromptState==='function')window.syncCategoryPromptState();
     tastes.querySelectorAll('button[data-loop-query]').forEach(button=>
       button.setAttribute('aria-pressed',String(button.dataset.loopQuery===query)));
-    $('status').textContent='Finding '+query+' within your Loop…';
+    $('status').textContent=kind==='movies'?'Finding something to watch…':'Finding '+query+' within your Loop…';
     window.findPlaces();
   }
   function personalizeCategory(kind){
@@ -97,16 +97,27 @@
         tastes.append(button);
       });
     }
-    $('loop2DiscoveryTitle').textContent=member&&plan.personalized
-      ?headerText[kind]+' picked for your tastes'
-      :'Discover '+headerText[kind];
-    $('loop2DiscoveryDetails').textContent=kind==='medical'
-      ?'Browse nearby care listings; verify credentials, insurance, and suitability before choosing.'
-      :member&&plan.personalized
-        ?'Your preferences: '+plan.labels.join(' · ')+'. Showing real places; verified community reviews will influence ranking as they become available.'
-        :member
-          ?'Showing nearby options. Add category tastes to your profile for more personal results.'
-          :'Showing general options. Create a profile to make these recommendations yours.';
+    if(kind==='movies'){
+      const watch=window.LoopWatchPicks;
+      const saved=member&&watch?[...watch.tasteTags(window.getProfile?.(),window.guideSettings())].map(watch.display):plan.labels;
+      const personal=member&&saved.length>0;
+      $('loop2DiscoveryTitle').textContent=personal?'Picked for your tastes':'Find your next watch';
+      $('loop2DiscoveryDetails').textContent=personal
+        ?'For you: '+saved.slice(0,4).join(' · ')+'. Looking for something different? Try a genre or mood.'
+        :member?'Add a few genres or moods to get picks that fit your tastes.'
+          :'Browse movies and shows, or search by title, genre or mood.';
+    }else{
+      $('loop2DiscoveryTitle').textContent=member&&plan.personalized
+        ?headerText[kind]+' picked for your tastes'
+        :'Discover '+headerText[kind];
+      $('loop2DiscoveryDetails').textContent=kind==='medical'
+        ?'Browse nearby care listings; verify credentials, insurance, and suitability before choosing.'
+        :member&&plan.personalized
+          ?'Your preferences: '+plan.labels.join(' · ')+'. Showing real places; verified community reviews will influence ranking as they become available.'
+          :member
+            ?'Showing nearby options. Add category tastes to your profile for more personal results.'
+            :'Showing general options. Create a profile to make these recommendations yours.';
+    }
     const tune=$('loop2DiscoveryCustomize');
     tune.textContent=member?'Tune my tastes':'Create a profile';
     tune.onclick=member?()=>window.openTasteStudio(kind):()=>window.startProfileSetup();
