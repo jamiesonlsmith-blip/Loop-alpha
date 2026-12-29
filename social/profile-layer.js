@@ -94,7 +94,7 @@
     overview.id='loopProfileOverview';
     overview.className='loop-profile-overview';
     overview.innerHTML='<section class="loop-overview-panel loop-overview-about"><h2>About</h2><p id="loopOverviewRole"></p><p id="loopOverviewAge" hidden></p><p id="loopOverviewIntro" class="loop-overview-muted"></p></section>'+
-      '<section class="loop-overview-panel"><div class="loop-overview-head"><h2>Your preferences</h2></div><p id="loopOverviewTastes" class="loop-overview-muted"></p></section>'+
+      '<section class="loop-overview-panel"><div class="loop-overview-head"><h2>Your preferences</h2><button type="button" id="loopRetakeTasteQuiz" onclick="retakeLoopTasteQuiz()">Retake taste quiz</button></div><p id="loopOverviewTastes" class="loop-overview-muted"></p></section>'+
       '<section class="loop-overview-panel"><div class="loop-overview-head"><h2>My communities</h2></div><div id="loopOverviewCommunities"><p class="loop-overview-muted">Loading your communities…</p></div></section>'+
       '<section class="loop-overview-panel loop-overview-home"><h2>Your Home Loop</h2><p id="loopOverviewHome"></p></section>';
     hero.after(overview);

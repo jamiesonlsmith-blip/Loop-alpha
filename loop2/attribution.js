@@ -116,15 +116,19 @@
     if(!id)return;
     try{await root.LoopProfiles?.loadMemberCards?.(posts.map(post=>post.user_id));}catch{}
   }
-  async function postsFor(keys){
+  async function postsFor(keys,{excludeSelf=false,category=null}={}){
     const unique=[...new Set(keys)].filter(validKey).slice(0,75);
     const db=client(),id=user()?.id;
     if(!unique.length||!db||!id||!(await isEnabled())||user()?.id!==id)return new Map();
     try{
-      const result=await db.from('community_posts').select(postFields+',rating_stars,recommendation_key')
-        .in('recommendation_key',unique).in('topic',ratedTopics).order('created_at',{ascending:false}).limit(240);
+      let query=db.from('community_posts').select(postFields+',rating_stars,recommendation_key')
+        .in('recommendation_key',unique).in('topic',ratedTopics);
+      if(excludeSelf)query=query.neq('user_id',id);
+      if(category)query=query.eq('category',category);
+      const result=await query.order('created_at',{ascending:false}).limit(240);
       if(result.error||user()?.id!==id)return new Map();
-      const posts=(result.data||[]).filter(post=>unique.includes(post.recommendation_key)&&ratedTopics.includes(post.topic));
+      const posts=(result.data||[]).filter(post=>unique.includes(post.recommendation_key)&&ratedTopics.includes(post.topic)&&
+        (!excludeSelf||post.user_id!==id)&&(!category||post.category===category));
       await loadPeople(posts);
       if(user()?.id!==id)return new Map();
       const byKey=new Map();

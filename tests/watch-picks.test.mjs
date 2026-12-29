@@ -52,3 +52,17 @@ test('movies use watch cards; the old movie streaming placeholder is gone',async
   assert.doesNotMatch(html,/Streaming destination links/);
   assert.match(sw,/\/loop2\/watch-catalog\.js/);
 });
+
+test('genre results put matching community titles first, never borrow a post across titles or genres',()=>{
+  const key=watch.normalize;
+  const comedy={id:'1'},nonmatching={id:'2'};
+  const community=new Map([[key('Set It Up'),comedy],[key('Our Planet'),nonmatching]]);
+  const picks=watch.communityRank(catalog.titles,'rom-com',new Set(['horror']),community,key);
+  assert.equal(picks[0].title,'Set It Up');
+  assert.equal(picks[0].post,comedy);
+  assert.ok(picks.every(x=>x.keywords.includes('romcom')));
+  assert.equal(picks.find(x=>x.title==='Always Be My Maybe').post,null);
+  assert.deepEqual(watch.communityRank(catalog.titles,'watch Our Planet',new Set(['horror']),community,key).map(x=>x.title),['Our Planet']);
+  assert.equal(watch.communityRank(catalog.titles,'',new Set(['romcom']),community,key)[0].post,comedy);
+  assert.equal(watch.communityRank(catalog.titles,'',new Set(['docuseries']),community,key)[0].post,nonmatching);
+});
