@@ -34,7 +34,7 @@
       '<span class="c1-overline">LOOP COMMUNITIES 1.0 · EARLY ACCESS</span>',
       '<h1>Community, built around you.</h1>',
       '<p>Find people who share your interests. Trade real recommendations, make discoveries and build a reputation for helping others choose better.</p>',
-      '<div class="c1-hero-stats"><span id="c1MemberCount">Choose your interests</span><span>Reviews · Recommendations · Reputation</span></div>',
+      '<div id="loopVisitReviewer"></div><div class="c1-hero-stats"><span id="c1MemberCount">Choose your interests</span><span>Reviews · Recommendations · Reputation</span></div>',
       '</section>',
       '<div class="c1-section-head" id="c1DiscoverTitle"><div><h2>Discover communities</h2><p>Join as many as you like. Your interests shape your feed.</p></div></div>',
       '<div class="c1-interest-grid c1-featured-interests" id="c1Interests" aria-label="Featured communities"></div>',
@@ -109,6 +109,7 @@
   }
   function renderFeed(){
     const box=document.getElementById('c1Feed');
+    window.LoopVisitProof?.mountReviewer(document.getElementById('loopVisitReviewer'),loadData);
     if(state.loading){box.innerHTML='<div class="c1-placeholder"><strong>Connecting to your Loop…</strong><p>Loading real conversations from members.</p></div>';return}
     if(state.error){box.innerHTML='';return}
     if(state.active==='all'&&!state.joined.size){
@@ -130,6 +131,7 @@
         (p.area?' · '+safe(p.area):'')+' · '+displayDate(p.created_at)+'</small>'+
         (['Recommendation','Local find'].includes(p.topic)?'<span class="loop-community-match" data-loop-post-source="'+latestId(p.id)+'">Recommended by a Loop member</span>':'')+'</span></button><span class="c1-post-kind">'+safe(p.topic)+'</span></div>'+
         '<div class="c1-post-body">'+safe(p.content)+'</div>'+
+        (window.LoopVisitProof?.eligible(p.topic)?'<div data-visit-post="'+latestId(p.id)+'"></div>':'')+
         (replies.length?'<div class="c1-post-replies">'+replies.map(r=>'<div class="c1-reply"><button type="button" class="loop-reply-author" data-loop-member="'+latestId(r.user_id)+'">'+safe(r.author_name)+'</button>'+safe(r.content)+'</div>').join('')+'</div>':'')+
         '<div class="c1-post-actions"><button class="'+(n.liked?'on':'')+'" data-action="like" data-id="'+latestId(p.id)+'">'+icon('heart',n.liked?'loop-icon-solid':'')+' Helpful · '+n.likes.length+'</button>'+
         '<button data-action="reply" data-id="'+latestId(p.id)+'">'+icon('message')+' Reply · '+n.replies.length+'</button>'+
@@ -142,6 +144,7 @@
     const note=document.getElementById('c1Note');
     note.textContent=state.tab==='Nearby'?'Nearby matches your profile’s general home area, not GPS distance.':state.tab==='Trending'?'Trending reflects recent helpful reactions and replies, not inflated sample counts.':'Recommendations are shared by actual Loop members. Helpfulness and relevance matter more than popularity.';
     const viewer=user()?.id;
+    window.LoopVisitProof?.paint(box,posts,loadData);
     window.LoopAttribution?.renderCommunityMetadata(box,posts);
     if(window.LoopProfiles?.enrichCommunity)window.LoopProfiles.enrichCommunity(posts,state.replies).then(()=>{
       if(user()?.id===viewer)window.LoopAttribution?.renderCommunityMetadata(box,posts);
@@ -241,20 +244,28 @@
     topic.closest('.field').after(rating);topic.addEventListener('change',updatePostRating);
     const target=document.createElement('p');target.className='panel-note';target.id='loopPostTarget';target.hidden=true;
     rating.after(target);
+    proofField=window.LoopVisitProof?.field();
+    if(proofField){proofField.node.hidden=true;target.after(proofField.node);
+      document.getElementById('communityPostDialog').addEventListener('close',()=>proofField.reset());}
     const postBox=document.getElementById('communityPostText');
     postBox.setAttribute('placeholder','Tell people what made this park, restaurant, song, shop or experience worth sharing…');
   }
-  let composerSupportsRatings=false;
+  let composerSupportsRatings=false,proofField=null,proofEnabled=false,composerRun=0;
   function updatePostRating(){
     const topic=document.getElementById('communityTopic').value;
     const field=document.getElementById('loopRatingField');
     const visible=composerSupportsRatings&&['Recommendation','Local find'].includes(topic);
     field.hidden=!visible;field.style.display=visible?'':'none';
     if(!visible)document.getElementById('loopPostRating').value='';
+    if(proofField){
+      proofField.node.hidden=!(proofEnabled&&window.LoopVisitProof?.eligible(topic));
+      if(proofField.node.hidden)proofField.reset();
+    }
   }
   const originalPost=window.openCommunityPost;
   function openComposer(target=null){
-    linkedRecommendation=target;composerSupportsRatings=false;
+    const run=++composerRun;
+    linkedRecommendation=target;composerSupportsRatings=false;proofEnabled=false;proofField?.reset();
     const category=document.getElementById('communityPostCategory'),topic=document.getElementById('communityTopic');
     dialogCategory();
     category.disabled=Boolean(target);topic.disabled=Boolean(target);
@@ -263,8 +274,12 @@
     label.textContent=target?'Recommending: '+target.title:'';
     document.getElementById('loopPostRating').value='';updatePostRating();originalPost();
     const viewer=user()?.id;
+    window.LoopVisitProof?.config().then(config=>{
+      if(run!==composerRun||user()?.id!==viewer||!document.getElementById('communityPostDialog').open)return;
+      proofEnabled=config.enabled;updatePostRating();
+    });
     window.LoopAttribution?.isEnabled().then(enabled=>{
-      if(user()?.id!==viewer||!document.getElementById('communityPostDialog').open)return;
+      if(run!==composerRun||user()?.id!==viewer||!document.getElementById('communityPostDialog').open)return;
       composerSupportsRatings=enabled;updatePostRating();
     });
   }
@@ -306,14 +321,21 @@
         if(linkedRecommendation&&A.validKey(linkedRecommendation.key)&&linkedRecommendation.category===category)
           payload.recommendation_key=linkedRecommendation.key;
       }else if(linkedRecommendation)throw new Error('Linked recommendations are not enabled');
+      const proof=proofEnabled&&window.LoopVisitProof?.eligible(topic)?await proofField?.take():null;
+      if(user()?.id!==viewer)throw new Error('You switched accounts.');
       const result=await client.from('community_posts').insert(payload).select('id').single();
       if(result.error)throw result.error;
       document.getElementById('communityPostDialog').close();
+      let proofMessage='';
+      if(proof&&user()?.id===viewer)try{
+        await window.LoopVisitProof.submit(result.data.id,proof);
+        proofMessage=' Your proof is in private review.';
+      }catch(e){proofMessage=' Proof wasn’t attached. '+e.message+' You can add it from the post.';}
       state.active=category;state.tab='New';
       window.dispatchEvent(new Event('loop:recommendations-changed'));
       await loadData();
       recordReputationEvent(topic==='Recommendation'||topic==='Local find'?'recommendation':'community_post',result.data.id,category);
-      notify('Your post is live in '+categoryLabel(category));
+      notify('Your post is live in '+categoryLabel(category)+'.'+proofMessage);
     }catch(e){console.warn(e);notify('Post was not shared. Please try again.')}
     finally{button.disabled=false}
   };

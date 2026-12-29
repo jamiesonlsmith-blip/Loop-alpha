@@ -1,0 +1,49 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Loop · Verified Experiences preview</title><link rel="stylesheet" href="/loop2/visit-proof.css">
+<style>
+body{margin:0;background:#e4f0e4;color:#163f2c;font:1rem system-ui,sans-serif}
+main{max-width:680px;margin:auto;padding:24px 16px}.brand{font-size:2.1rem;letter-spacing:-.07em;font-weight:900;margin:0}
+h1{font-size:1.65rem;margin:3px 0}h2{font-size:1.17rem;margin:0 0 7px}p{font-size:.88rem;line-height:1.45;margin:4px 0 9px}
+.panel{background:#fff;border:1px solid #b4ccb6;border-radius:18px;margin:12px 0;padding:14px}
+.muted{color:#456652;font-size:.82rem}#demoReview[hidden]{display:none}
+</style></head><body><main>
+<div class="brand">Loop</div><h1>Verified Experiences</h1>
+<p class="muted">Interactive preview only. Nothing is uploaded, published or saved. Use the demo receipt to try it without sharing personal information.</p>
+<section class="panel"><h2>Share a recommendation</h2>
+<p>Sample post: “The patio was quiet, and the kitchen made room for our group.”</p>
+<div id="attachment"></div>
+<button class="loop-proof-button" id="sample" type="button">Use demo receipt</button>
+<button class="loop-proof-button" id="publish" type="button">Preview post</button>
+<p id="result" role="status"></p></section>
+<section class="panel" id="demoReview" hidden><h2>Reviewer simulation</h2>
+<p class="muted">Members don’t see the photo, receipt or pending status. Simulate reviewing and approving this sample.</p>
+<button class="loop-proof-button" id="approve" type="button">Simulate approval</button>
+<button class="loop-proof-button" id="reject" type="button">Simulate decline</button>
+</section>
+<section class="panel" aria-label="What other members see"><h2>What other members see</h2>
+<p id="community" class="muted">Nothing posted yet.</p><div id="badge"></div>
+</section>
+</main><script src="/loop2/visit-proof.js"></script><script>
+const f=LoopVisitProof.field(),get=id=>document.getElementById(id),status=get('result'),review=get('demoReview');
+get('attachment').append(f.node);
+get('sample').onclick=async()=>{
+  const c=document.createElement('canvas');c.width=540;c.height=440;
+  const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,540,440);
+  ctx.fillStyle='#153e2d';ctx.font='bold 29px system-ui';ctx.fillText('LOOP DEMO RECEIPT',35,67);
+  ctx.font='24px system-ui';ctx.fillText('Sample venue · Example only',35,126);
+  ctx.fillText('Dinner for two',35,195);ctx.fillText('No personal or payment data',35,375);
+  f.node.querySelector('select').value='receipt';
+  const b=await new Promise(resolve=>c.toBlob(resolve,'image/png'));
+  await f.setFile(new File([b],'demo-receipt.png',{type:'image/png'}));
+};
+get('publish').onclick=async()=>{
+  const proof=await f.take();review.hidden=!proof;get('badge').replaceChildren();
+  get('community').textContent='The patio was quiet, and the kitchen made room for our group.';
+  status.textContent=proof?'Your post is visible. Proof is in private review.':'Your post is visible. No proof required.';
+};
+get('approve').onclick=()=>{
+  review.hidden=true;get('badge').replaceChildren(LoopVisitProof.badge('approved'));
+  status.textContent='Demo approval: +3 trust points. Only the badge is public.';
+};
+get('reject').onclick=()=>{review.hidden=true;status.textContent='Demo decline: no badge or bonus. The post stays visible.';};
+</script></body></html>
