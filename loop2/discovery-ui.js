@@ -11,7 +11,7 @@
   const baseSaveGuideSettings=window.saveGuideSettings;
   const baseRankPlaces=guide.rankPlaces;
   let navigationToken=0,autoContext=null;
-  window.Loop2Discovery={isAuto:()=>Boolean(autoContext),refreshTiles:()=>renderHomeTiles()};
+  window.Loop2Discovery={isAuto:()=>Boolean(autoContext),isInitialPick:()=>Boolean(autoContext?.initial),refreshTiles:()=>renderHomeTiles()};
 
   // Private profile tastes are only used for the signed-in member. Guest never inherits them.
   window.guideSettings=function(){
@@ -49,7 +49,7 @@
     banner.id='loop2DiscoveryBanner';
     banner.hidden=true;
     banner.setAttribute('aria-live','polite');
-    banner.innerHTML='<div class="loop2-discovery-copy"><span class="loop2-discovery-spark" aria-hidden="true">✦</span>'+
+    banner.innerHTML='<div class="loop2-discovery-copy"><span class="loop2-discovery-spark" aria-hidden="true">'+(window.LoopIcons?.svg('sparkle')||'')+'</span>'+
       '<div><strong id="loop2DiscoveryTitle">Discovery made for you</strong>'+
       '<p id="loop2DiscoveryDetails"></p></div></div>'+
       '<button type="button" class="loop2-tune" id="loop2DiscoveryCustomize">Customize</button>';
@@ -63,13 +63,13 @@
   tastes.hidden=true;
   tastes.setAttribute('aria-label','Your saved category preferences');
   banner.after(tastes);
-  function runPersonalTaste(kind,query){
-    autoContext={category:kind,query};
+  function runPersonalTaste(kind,query,initial=false){
+    autoContext={category:kind,query,initial};
     $('q').value=query;
     if(typeof window.syncCategoryPromptState==='function')window.syncCategoryPromptState();
     tastes.querySelectorAll('button[data-loop-query]').forEach(button=>
       button.setAttribute('aria-pressed',String(button.dataset.loopQuery===query)));
-    $('status').textContent='Finding '+query+' within your Loop…';
+    $('status').textContent=kind==='movies'?'Finding something to watch…':'Finding '+query+' within your Loop…';
     window.findPlaces();
   }
   function personalizeCategory(kind){
@@ -97,20 +97,31 @@
         tastes.append(button);
       });
     }
-    $('loop2DiscoveryTitle').textContent=member&&plan.personalized
-      ?headerText[kind]+' picked for your tastes'
-      :'Discover '+headerText[kind];
-    $('loop2DiscoveryDetails').textContent=kind==='medical'
-      ?'Browse nearby care listings; verify credentials, insurance, and suitability before choosing.'
-      :member&&plan.personalized
-        ?'Your preferences: '+plan.labels.join(' · ')+'. Showing real places; verified community reviews will influence ranking as they become available.'
-        :member
-          ?'Showing nearby options. Add category tastes to your profile for more personal results.'
-          :'Showing general options. Create a profile to make these recommendations yours.';
+    if(kind==='movies'){
+      const watch=window.LoopWatchPicks;
+      const saved=member&&watch?[...watch.tasteTags(window.getProfile?.(),window.guideSettings())].map(watch.display):plan.labels;
+      const personal=member&&saved.length>0;
+      $('loop2DiscoveryTitle').textContent=personal?'Picked for your tastes':'Find your next watch';
+      $('loop2DiscoveryDetails').textContent=personal
+        ?'For you: '+saved.slice(0,4).join(' · ')+'. Looking for something different? Try a genre or mood.'
+        :member?'Add a few genres or moods to get picks that fit your tastes.'
+          :'Browse movies and shows, or search by title, genre or mood.';
+    }else{
+      $('loop2DiscoveryTitle').textContent=member&&plan.personalized
+        ?headerText[kind]+' picked for your tastes'
+        :'Discover '+headerText[kind];
+      $('loop2DiscoveryDetails').textContent=kind==='medical'
+        ?'Browse nearby care listings; verify credentials, insurance, and suitability before choosing.'
+        :member&&plan.personalized
+          ?'Your preferences: '+plan.labels.join(' · ')+'. Showing real places; verified community reviews will influence ranking as they become available.'
+          :member
+            ?'Showing nearby options. Add category tastes to your profile for more personal results.'
+            :'Showing general options. Create a profile to make these recommendations yours.';
+    }
     const tune=$('loop2DiscoveryCustomize');
     tune.textContent=member?'Tune my tastes':'Create a profile';
     tune.onclick=member?()=>window.openTasteStudio(kind):()=>window.startProfileSetup();
-    runPersonalTaste(kind,plan.query);
+    runPersonalTaste(kind,plan.query,true);
   }
   window.openCategory=function(kind){
     const token=++navigationToken;

@@ -1,17 +1,27 @@
 // Loop PWA background app-shell management. Do not delete browser storage.
-const CACHE_NAME = 'loop-alpha-v32';
+const CACHE_NAME = 'loop-alpha-v40';
 const APP_SHELL = [
   '/',
   '/index.html',
   '/brain/loop-guide.js',
+  '/ui/line-icons.js',
+  '/ui/line-icons.css',
   '/loop2/discovery-ui.css',
   '/loop2/discovery-ui.js',
+  '/loop2/home-feed.js',
+  '/loop2/attribution.js',
+  '/loop2/watch-catalog.js',
+  '/loop2/watch-picks.js',
+  '/loop2/watch-picks.css',
+  '/loop2/featured-categories.css',
+  '/loop2/home-feed.css',
   '/community/communities-v1.css',
   '/community/communities-v1.js',
   '/social/profiles-messages.css',
   '/social/profiles-messages.js',
   '/social/profile-layer.css',
   '/social/profile-layer.js',
+  '/social/reputation-progress.js',
   '/updates/auto-update.js',
   '/manifest.webmanifest',
   '/games/',
@@ -67,7 +77,7 @@ self.addEventListener('fetch', event => {
   if (url.pathname.startsWith('/api/')) return;
 
   const isPage = request.mode === 'navigate';
-  const isCode = /^\/(?:brain\/|loop2\/|updates\/|community\/|social\/)/.test(url.pathname) ||
+  const isCode = /^\/(?:brain\/|ui\/|loop2\/|updates\/|community\/|social\/)/.test(url.pathname) ||
     url.pathname === '/manifest.webmanifest';
   if (isPage || isCode) {
     event.respondWith((async () => {

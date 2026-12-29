@@ -4,10 +4,11 @@
   const $=id=>document.getElementById(id);
   const safe=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const CATEGORIES=[
-    ['restaurants','🍽️','Restaurants'],['medical','✚','Medical'],['parks','🌳','Parks'],
-    ['home-services','🏠','Home Services'],['auto','🚙','Auto'],['retail','🛍️','Retail'],
-    ['travel','✈️','Travel'],['fun-games','🎮','Fun & Games'],['movies','🎬','Movies & TV'],['music','🎵','Music']
+    ['restaurants','Restaurants'],['medical','Medical'],['parks','Parks'],
+    ['home-services','Home Services'],['auto','Auto'],['retail','Retail'],
+    ['travel','Travel'],['fun-games','Fun & Games'],['movies','Movies & TV'],['music','Music']
   ];
+  const icon=key=>window.LoopIcons?.svg(key)||'';
   const profile=()=>typeof getProfile==='function'?getProfile():{};
   const member=()=>typeof currentAuthUser!=='undefined'?currentAuthUser:null;
   const client=()=>typeof loopAuthClient!=='undefined'?loopAuthClient:null;
@@ -17,7 +18,7 @@
   function pills(){
     if(!memberships.length)return '<p class="loop-overview-muted">No communities joined yet. Use Edit Profile to discover interests.</p>';
     return '<div class="loop-overview-chips">'+CATEGORIES.filter(c=>memberships.includes(c[0])).map(c=>
-      '<span class="loop-overview-chip">'+c[1]+' '+safe(c[2])+'</span>').join('')+'</div>';
+      '<span class="loop-overview-chip">'+icon(c[0])+' '+safe(c[1])+'</span>').join('')+'</div>';
   }
   function refresh(){
     if(!ready||!signed())return;
@@ -58,7 +59,7 @@
     if(!area)return;
     area.innerHTML=CATEGORIES.map(c=>{
       const joined=memberships.includes(c[0]);
-      return '<button type="button" class="loop-profile-community-choice'+(joined?' selected':'')+'" data-profile-community="'+c[0]+'" aria-pressed="'+joined+'" '+(busy?'disabled':'')+'><span>'+c[1]+'</span><span>'+safe(c[2])+'</span><b>'+(joined?'✓ Joined':'+ Join')+'</b></button>';
+      return '<button type="button" class="loop-profile-community-choice'+(joined?' selected':'')+'" data-profile-community="'+c[0]+'" aria-pressed="'+joined+'" '+(busy?'disabled':'')+'><span>'+icon(c[0])+'</span><span>'+safe(c[1])+'</span><b>'+(joined?icon('check')+' Joined':icon('plus')+' Join')+'</b></button>';
     }).join('');
     const count=$('loopCommunityEditorCount');
     if(count)count.textContent=memberships.length+' '+(memberships.length===1?'community':'communities')+' joined';
@@ -75,8 +76,9 @@
       if(result.error)throw result.error;
       if(member()?.id!==uid)return;
       memberships=joined?memberships.filter(x=>x!==id):[...memberships,id];
+      window.dispatchEvent(new Event('loop:memberships-changed'));
       const message=$('loopCommunityEditorStatus');
-      if(message)message.textContent=(joined?'Left ':'Joined ')+(CATEGORIES.find(c=>c[0]===id)?.[2]||'community')+'.';
+      if(message)message.textContent=(joined?'Left ':'Joined ')+(CATEGORIES.find(c=>c[0]===id)?.[1]||'community')+'.';
     }catch(e){
       const message=$('loopCommunityEditorStatus');
       if(message)message.textContent='Could not update membership. Please try again.';
@@ -122,7 +124,7 @@
       '<p id="loopCommunityEditorStatus" role="status" aria-live="polite" class="loop-edit-hint"></p>';
     if(actions)actions.before(manage);
     const guide=document.createElement('button');
-    guide.type='button';guide.id='loopEditGuide';guide.className='loop-edit-guide';guide.textContent='◎ Tune detailed Loop Guide preferences';
+    guide.type='button';guide.id='loopEditGuide';guide.className='loop-edit-guide';guide.innerHTML=icon('sparkle')+' Tune detailed Loop Guide preferences';
     if(actions)actions.before(guide);
     const title=form.querySelector('h2');
     if(title)title.textContent='Edit your Loop profile';

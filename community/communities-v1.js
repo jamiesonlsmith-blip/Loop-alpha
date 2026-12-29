@@ -2,17 +2,19 @@
 (function () {
   'use strict';
   const categories=[
-    {id:'restaurants',name:'Restaurants',icon:'🍽️',hint:'Dining & food'},
-    {id:'medical',name:'Medical',icon:'✚',hint:'Health services'},
-    {id:'parks',name:'Parks',icon:'🌳',hint:'Outdoors & family'},
-    {id:'home-services',name:'Home Services',icon:'🏠',hint:'Trusted help'},
-    {id:'auto',name:'Auto',icon:'🚙',hint:'Cars & repairs'},
-    {id:'retail',name:'Retail',icon:'🛍️',hint:'Shops & style'},
-    {id:'travel',name:'Travel',icon:'✈️',hint:'Trips & travel'},
-    {id:'fun-games',name:'Fun & Games',icon:'🎮',hint:'Activities & play'},
-    {id:'movies',name:'Movies & TV',icon:'🎬',hint:'Shows & films'},
-    {id:'music',name:'Music',icon:'🎵',hint:'Artists & concerts'}
+    {id:'restaurants',name:'Restaurants',hint:'Dining & food'},
+    {id:'medical',name:'Medical',hint:'Health services'},
+    {id:'parks',name:'Parks',hint:'Outdoors & family'},
+    {id:'home-services',name:'Home Services',hint:'Trusted help'},
+    {id:'auto',name:'Auto',hint:'Cars & repairs'},
+    {id:'retail',name:'Retail',hint:'Shops & style'},
+    {id:'travel',name:'Travel',hint:'Trips & travel'},
+    {id:'fun-games',name:'Fun & Games',hint:'Activities & play'},
+    {id:'movies',name:'Movies & TV',hint:'Shows & films'},
+    {id:'music',name:'Music',hint:'Artists & concerts'}
   ];
+  const featuredCategories=['movies','restaurants'];
+  let linkedRecommendation=null;
   const byId=Object.fromEntries(categories.map(c=>[c.id,c]));
   const state={member:null,joined:new Set(),active:'all',tab:'For You',posts:[],replies:[],reactions:[],bookmarks:[],busy:false,loading:false,error:'',ready:false};
   const shell=document.querySelector('#communityPage .community-shell');
@@ -22,7 +24,8 @@
   const user=()=>typeof currentAuthUser!=='undefined'?currentAuthUser:null;
   const db=()=>typeof loopAuthClient!=='undefined'?loopAuthClient:null;
   const categoryLabel=(key)=>byId[key]?byId[key].name:'Community';
-  const categoryIcon=(key)=>byId[key]?byId[key].icon:'◎';
+  const icon=(key,variant)=>window.LoopIcons?.svg(key,variant)||'';
+  const categoryIcon=(key)=>icon(byId[key]?key:'target');
   const homeArea=()=>String(getProfile().location||'').trim().slice(0,90);
   const latestId=(id)=>String(id||'').replace(/[^a-f0-9-]/gi,'');
   function buildShell(){
@@ -34,11 +37,12 @@
       '<div class="c1-hero-stats"><span id="c1MemberCount">Choose your interests</span><span>Reviews · Recommendations · Reputation</span></div>',
       '</section>',
       '<div class="c1-section-head" id="c1DiscoverTitle"><div><h2>Discover communities</h2><p>Join as many as you like. Your interests shape your feed.</p></div></div>',
-      '<div class="c1-interest-grid" id="c1Interests"></div>',
+      '<div class="c1-interest-grid c1-featured-interests" id="c1Interests" aria-label="Featured communities"></div>',
+      '<details id="c1MoreCommunities" class="loop-more-categories c1-more-interests"><summary><span>More categories</span><small>'+ (categories.length-featuredCategories.length) +' more</small><span class="loop-more-chevron" aria-hidden="true">'+icon('down')+'</span></summary><div class="c1-interest-grid c1-secondary-interests" id="c1SecondaryInterests" aria-label="More communities"></div></details>',
       '<div class="c1-section-head"><div><h2>My Communities</h2><p>Jump between interests or view them together.</p></div><button class="c1-text-action" data-action="manage">Manage interests ↗</button></div>',
       '<div class="c1-mine" id="c1Mine"></div>',
-      '<div class="c1-composer"><span id="c1Avatar" class="c1-avatar">◎</span><button data-action="compose">Share a recommendation, question or discovery…</button></div>',
-      '<div class="c1-section-head"><div><h2 id="c1FeedTitle">Your community feed</h2><p id="c1FeedDescription">Real discoveries, relevant to you.</p></div><button class="c1-text-action" data-action="reload" aria-label="Refresh community feed">↻ Refresh</button></div>',
+      '<div class="c1-composer"><span id="c1Avatar" class="c1-avatar">'+icon('user')+'</span><button data-action="compose">Share a recommendation, question or discovery…</button></div>',
+      '<div class="c1-section-head"><div><h2 id="c1FeedTitle">Your community feed</h2><p id="c1FeedDescription">Real discoveries, relevant to you.</p></div><button class="c1-text-action" data-action="reload" aria-label="Refresh community feed">'+icon('refresh')+' Refresh</button></div>',
       '<div class="c1-tabs" id="c1Tabs" aria-label="Filter community feed"></div>',
       '<div class="c1-notice" id="c1Note">Only real members’ posts appear here. Content is sorted using your interests and community activity.</div>',
       '<div id="c1Error" role="status" aria-live="polite"></div>',
@@ -47,15 +51,17 @@
   }
   function setError(message){state.error=message;document.getElementById('c1Error').innerHTML=message?'<div class="c1-error">'+safe(message)+'</div>':''}
   function renderInterests(){
-    document.getElementById('c1Interests').innerHTML=categories.map(c=>{
+    const renderCard=c=>{
       const joined=state.joined.has(c.id);
       return '<article class="c1-interest'+(joined?' joined':'')+'">' +
-        '<span class="c1-interest-icon">'+c.icon+'</span>' +
+        '<span class="c1-interest-icon">'+categoryIcon(c.id)+'</span>' +
         '<strong>'+safe(c.name)+'</strong><small>'+safe(c.hint)+'</small>' +
-        '<button data-action="join" data-category="'+c.id+'" '+(state.busy?'disabled':'')+' aria-label="'+(joined?'Leave ':'Join ')+safe(c.name)+' community">'+(joined?'✓ Joined':'+ Join')+'</button>' +
-        '<button data-action="browse" data-category="'+c.id+'" style="background:transparent;color:#46705a;margin-top:0;padding:2px" aria-label="Browse '+safe(c.name)+' posts">Browse posts ›</button>' +
+        '<button data-action="join" data-category="'+c.id+'" '+(state.busy?'disabled':'')+' aria-label="'+(joined?'Leave ':'Join ')+safe(c.name)+' community">'+(joined?icon('check')+' Joined':icon('plus')+' Join')+'</button>' +
+        '<button data-action="browse" data-category="'+c.id+'" style="background:transparent;color:#46705a;margin-top:0;padding:2px" aria-label="Browse '+safe(c.name)+' posts">Browse posts '+icon('right')+'</button>' +
         '</article>';
-    }).join('');
+    };
+    document.getElementById('c1Interests').innerHTML=featuredCategories.map(id=>renderCard(byId[id])).join('');
+    document.getElementById('c1SecondaryInterests').innerHTML=categories.filter(c=>!featuredCategories.includes(c.id)).map(renderCard).join('');
     document.getElementById('c1MemberCount').textContent=state.joined.size+' '+(state.joined.size===1?'community':'communities')+' joined';
     document.getElementById('c1Avatar').textContent=initialsFor(getProfile().name||'Loop member');
   }
@@ -63,9 +69,9 @@
     let out='';
     if(!state.joined.size)out='<div class="c1-empty-mine">No communities joined yet. Pick a topic above to start your Loop.</div>';
     else {
-      out='<button class="c1-pill'+(state.active==='all'?' on':'')+'" data-action="browse" data-category="all">◎ All yours</button>';
+      out='<button class="c1-pill'+(state.active==='all'?' on':'')+'" data-action="browse" data-category="all">'+icon('target')+' All yours</button>';
       out+=categories.filter(c=>state.joined.has(c.id)).map(c=>
-        '<button class="c1-pill'+(state.active===c.id?' on':'')+'" data-action="browse" data-category="'+c.id+'"><span>'+c.icon+'</span>'+safe(c.name)+'</button>'
+        '<button class="c1-pill'+(state.active===c.id?' on':'')+'" data-action="browse" data-category="'+c.id+'"><span>'+categoryIcon(c.id)+'</span>'+safe(c.name)+'</button>'
       ).join('');
     }
     if(state.active!=='all'&&!state.joined.has(state.active)){
@@ -76,9 +82,10 @@
     document.getElementById('c1FeedDescription').textContent=state.active==='all'?'Stories from the interests you follow.':'Posts shared in '+categoryLabel(state.active)+'.';
   }
   function renderTabs(){
+    const tabIcon={'For You':'sparkle',New:'clock',Trending:'trending',Nearby:'pin',Saved:'bookmark'};
     document.getElementById('c1Tabs').innerHTML=['For You','New','Trending','Nearby','Saved'].map(tab=>
       '<button class="'+(state.tab===tab?'on':'')+'" data-action="tab" data-tab="'+tab+'">'+
-      ({'For You':'✦ For You','New':'✨ New','Trending':'🔥 Trending','Nearby':'📍 Nearby','Saved':'♡ Saved'}[tab])+'</button>'
+      icon(tabIcon[tab])+' '+tab+'</button>'
     ).join('');
   }
   function counts(id){
@@ -120,20 +127,25 @@
       return '<article class="c1-post"><div class="c1-post-head"><button type="button" class="loop-contributor" data-loop-member="'+latestId(p.user_id)+'">'+
         '<span class="loop-mini-member" data-loop-member-avatar="'+latestId(p.user_id)+'">'+safe(initialsFor(p.author_name))+'</span>'+
         '<span class="c1-byline"><b>'+safe(p.author_name)+'</b><span class="loop-rep" data-loop-reputation="'+latestId(p.user_id)+'"></span><small>'+categoryIcon(p.category)+' '+safe(categoryLabel(p.category))+
-        (p.area?' · '+safe(p.area):'')+' · '+displayDate(p.created_at)+'</small></span></button><span class="c1-post-kind">'+safe(p.topic)+'</span></div>'+
+        (p.area?' · '+safe(p.area):'')+' · '+displayDate(p.created_at)+'</small>'+
+        (['Recommendation','Local find'].includes(p.topic)?'<span class="loop-community-match" data-loop-post-source="'+latestId(p.id)+'">Recommended by a Loop member</span>':'')+'</span></button><span class="c1-post-kind">'+safe(p.topic)+'</span></div>'+
         '<div class="c1-post-body">'+safe(p.content)+'</div>'+
         (replies.length?'<div class="c1-post-replies">'+replies.map(r=>'<div class="c1-reply"><button type="button" class="loop-reply-author" data-loop-member="'+latestId(r.user_id)+'">'+safe(r.author_name)+'</button>'+safe(r.content)+'</div>').join('')+'</div>':'')+
-        '<div class="c1-post-actions"><button class="'+(n.liked?'on':'')+'" data-action="like" data-id="'+latestId(p.id)+'">'+(n.liked?'♥':'♡')+' Helpful · '+n.likes.length+'</button>'+
-        '<button data-action="reply" data-id="'+latestId(p.id)+'">💬 Reply · '+n.replies.length+'</button>'+
-        '<button class="'+(n.saved?'on':'')+'" data-action="save" data-id="'+latestId(p.id)+'">'+(n.saved?'✓ Saved':'♧ Save')+'</button>'+
-        '<button data-action="explore" data-category="'+safe(p.category)+'">⌕ Explore</button>'+
+        '<div class="c1-post-actions"><button class="'+(n.liked?'on':'')+'" data-action="like" data-id="'+latestId(p.id)+'">'+icon('heart',n.liked?'loop-icon-solid':'')+' Helpful · '+n.likes.length+'</button>'+
+        '<button data-action="reply" data-id="'+latestId(p.id)+'">'+icon('message')+' Reply · '+n.replies.length+'</button>'+
+        '<button class="'+(n.saved?'on':'')+'" data-action="save" data-id="'+latestId(p.id)+'">'+icon('bookmark',n.saved?'loop-icon-solid':'')+(n.saved?' Saved':' Save')+'</button>'+
+        '<button data-action="explore" data-category="'+safe(p.category)+'">'+icon('search')+' Explore</button>'+
         (!joined?'<button data-action="join" data-category="'+safe(p.category)+'">+ Join</button>':'')+
         (own?'<button data-action="remove" data-id="'+latestId(p.id)+'">Delete</button>':'')+
         '</div></article>';
     }).join('');
     const note=document.getElementById('c1Note');
     note.textContent=state.tab==='Nearby'?'Nearby matches your profile’s general home area, not GPS distance.':state.tab==='Trending'?'Trending reflects recent helpful reactions and replies, not inflated sample counts.':'Recommendations are shared by actual Loop members. Helpfulness and relevance matter more than popularity.';
-    if(window.LoopProfiles?.enrichCommunity)window.LoopProfiles.enrichCommunity(posts,state.replies);
+    const viewer=user()?.id;
+    window.LoopAttribution?.renderCommunityMetadata(box,posts);
+    if(window.LoopProfiles?.enrichCommunity)window.LoopProfiles.enrichCommunity(posts,state.replies).then(()=>{
+      if(user()?.id===viewer)window.LoopAttribution?.renderCommunityMetadata(box,posts);
+    }).catch(()=>{});
   }
   function draw(){renderInterests();renderMine();renderTabs();setError(state.error);renderFeed()}
   async function loadData(){
@@ -142,10 +154,12 @@
     if(!auth||!client){state.ready=false;state.error='Sign in to explore and join real Loop Communities.';draw();return}
     state.loading=true;state.error='';draw();
     try{
+      const queryPosts=fields=>client.from('community_posts').select(fields).order('created_at',{ascending:false}).limit(150);
       const results=await Promise.all([
         client.from('community_memberships').select('category').eq('user_id',auth.id),
-        client.from('community_posts').select('id,user_id,author_name,category,topic,content,area,created_at').order('created_at',{ascending:false}).limit(150)
+        window.LoopAttribution?.selectPosts(queryPosts)||queryPosts('id,user_id,author_name,category,topic,content,area,created_at')
       ]);
+      if(user()?.id!==auth.id)return;
       for(const result of results)if(result.error)throw result.error;
       state.joined=new Set((results[0].data||[]).map(row=>row.category));
       state.posts=results[1].data||[];
@@ -158,6 +172,7 @@
         extra.push(client.from('community_reactions').select('post_id,user_id').in('post_id',ids).limit(1500));
       }
       const related=await Promise.all(extra);
+      if(user()?.id!==auth.id)return;
       for(const result of related)if(result.error)throw result.error;
       state.bookmarks=related[0].data||[];
       state.replies=ids.length?related[1].data||[]:[];
@@ -183,6 +198,7 @@
       if(joined&&state.active===category)state.active='all';
       state.error='';
       notify(joined?'Left '+categoryLabel(category):'Joined '+categoryLabel(category)+' community');
+      window.dispatchEvent(new Event('loop:memberships-changed'));
     }catch(e){state.error='Could not update membership. Try again.';console.warn(e)}
     finally{state.busy=false;draw()}
   }
@@ -206,7 +222,7 @@
     if(!post||post.user_id!==user()?.id||!window.confirm('Delete your post and its replies?'))return;
     const res=await db().from('community_posts').delete().eq('id',id).eq('user_id',user().id);
     if(res.error)return notify('Unable to delete your post.');
-    await loadData();notify('Post deleted');
+    window.dispatchEvent(new Event('loop:recommendations-changed'));await loadData();notify('Post deleted');
   }
   function dialogCategory(){
     const select=document.getElementById('communityPostCategory');
@@ -220,13 +236,58 @@
     [...topic.options].filter(o=>o.value==='Entertainment').forEach(o=>o.remove());
     const field=document.createElement('div');field.className='field';field.innerHTML='<label for="communityPostCategory">Community</label><select id="communityPostCategory" required></select>';
     topic.closest('.field').before(field);
+    const rating=document.createElement('div');rating.className='field';rating.id='loopRatingField';rating.hidden=true;
+    rating.innerHTML='<label for="loopPostRating">Your rating (optional)</label><select id="loopPostRating"><option value="">No rating</option><option value="1">1 star</option><option value="2">2 stars</option><option value="3">3 stars</option><option value="4">4 stars</option><option value="5">5 stars</option></select>';
+    topic.closest('.field').after(rating);topic.addEventListener('change',updatePostRating);
+    const target=document.createElement('p');target.className='panel-note';target.id='loopPostTarget';target.hidden=true;
+    rating.after(target);
     const postBox=document.getElementById('communityPostText');
     postBox.setAttribute('placeholder','Tell people what made this park, restaurant, song, shop or experience worth sharing…');
   }
+  let composerSupportsRatings=false;
+  function updatePostRating(){
+    const topic=document.getElementById('communityTopic').value;
+    const field=document.getElementById('loopRatingField');
+    const visible=composerSupportsRatings&&['Recommendation','Local find'].includes(topic);
+    field.hidden=!visible;field.style.display=visible?'':'none';
+    if(!visible)document.getElementById('loopPostRating').value='';
+  }
   const originalPost=window.openCommunityPost;
+  function openComposer(target=null){
+    linkedRecommendation=target;composerSupportsRatings=false;
+    const category=document.getElementById('communityPostCategory'),topic=document.getElementById('communityTopic');
+    dialogCategory();
+    category.disabled=Boolean(target);topic.disabled=Boolean(target);
+    if(target){category.value=target.category;topic.value='Recommendation';}
+    const label=document.getElementById('loopPostTarget');label.hidden=!target;
+    label.textContent=target?'Recommending: '+target.title:'';
+    document.getElementById('loopPostRating').value='';updatePostRating();originalPost();
+    const viewer=user()?.id;
+    window.LoopAttribution?.isEnabled().then(enabled=>{
+      if(user()?.id!==viewer||!document.getElementById('communityPostDialog').open)return;
+      composerSupportsRatings=enabled;updatePostRating();
+    });
+  }
   window.openCommunityPost=function(){
     if(!state.joined.size)return notify('Join a community before posting.');
-    dialogCategory();originalPost();
+    openComposer();
+  };
+  window.openLinkedRecommendation=async function(key,category,title){
+    const A=window.LoopAttribution;
+    if(!A?.validKey(key)||!A.knownCategories.has(category))return;
+    if(!requireProfile('Loop Community'))return;
+    const auth=user(),client=db();
+    if(!auth||!client||!(await A.isEnabled()))return notify('Ratings are not available yet.');
+    try{
+      const result=await client.from('community_memberships').select('category').eq('user_id',auth.id);
+      if(user()?.id!==auth.id)return;
+      if(result.error)throw result.error;
+      state.joined=new Set((result.data||[]).map(row=>row.category));
+      if(!state.joined.has(category)){
+        showCommunity();notify('Join '+categoryLabel(category)+' to recommend this pick.');return;
+      }
+      openComposer({key,category,title});
+    }catch{notify('Could not load your communities. Try again.');}
   };
   window.submitCommunityPost=async function(event){
     event.preventDefault();
@@ -236,13 +297,20 @@
     if(!state.joined.has(category))return notify('Join the selected community first.');
     const button=event.target.querySelector('button.primary');button.disabled=true;
     try{
-      const result=await db().from('community_posts').insert({
-        user_id:user().id,author_name:(getProfile().name||'Loop member').slice(0,120),
-        area:homeArea(),category,topic,content
-      }).select('id').single();
+      const A=window.LoopAttribution,viewer=user()?.id,client=db();
+      if(!viewer||!client)throw new Error('Sign in first');
+      const payload={user_id:viewer,author_name:(getProfile().name||'Loop member').slice(0,120),area:homeArea(),category,topic,content};
+      if(composerSupportsRatings&&A?.ratedTopics.includes(topic)){
+        const rating=Number(document.getElementById('loopPostRating').value);
+        if(A.validStars(rating))payload.rating_stars=rating;
+        if(linkedRecommendation&&A.validKey(linkedRecommendation.key)&&linkedRecommendation.category===category)
+          payload.recommendation_key=linkedRecommendation.key;
+      }else if(linkedRecommendation)throw new Error('Linked recommendations are not enabled');
+      const result=await client.from('community_posts').insert(payload).select('id').single();
       if(result.error)throw result.error;
       document.getElementById('communityPostDialog').close();
       state.active=category;state.tab='New';
+      window.dispatchEvent(new Event('loop:recommendations-changed'));
       await loadData();
       recordReputationEvent(topic==='Recommendation'||topic==='Local find'?'recommendation':'community_post',result.data.id,category);
       notify('Your post is live in '+categoryLabel(category));
@@ -295,8 +363,8 @@
   });
   function initBulletin(){
     const menuLink=[...document.querySelectorAll('.drawer-link')].find(btn=>btn.getAttribute('onclick')==='showNotifications()');
-    if(menuLink){menuLink.innerHTML='<span class="mi">✦</span>What’s New in Loop';menuLink.setAttribute('onclick','showWhatsNew()')}
-    const bell='<svg viewBox="0 0 24 24" aria-hidden="true" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M7 10a5 5 0 0 1 10 0v4l2 2H5l2-2v-4Z"></path><path d="M10 19h4"></path></svg>';
+    if(menuLink){menuLink.innerHTML='<span class="mi">'+icon('sparkle')+'</span>What’s New in Loop';menuLink.setAttribute('onclick','showWhatsNew()')}
+    const bell=icon('bell');
     const activityIcon=document.querySelector('.notification-title-icon');
     if(activityIcon)activityIcon.innerHTML=bell;
     const headerBell=document.querySelector('.notification-button svg');
@@ -305,11 +373,11 @@
     page.setAttribute('aria-label','What’s New in Loop');
     page.innerHTML='<div class="c1-release-shell">'+
       '<div class="c1-release-head"><button type="button" data-release="home" aria-label="Back to Loop">←</button><b>What’s New in Loop</b></div>'+
-      '<div class="c1-release-title"><small>Loop™ alpha · release notes</small><h1>Fresh around the Loop ✦</h1><p>Updates, features and things you can try right now.</p></div>'+
-      '<article class="c1-release-card"><strong>🌿 Communities 1.0 is here</strong><small>Latest · Early access</small><p>Join multiple interest-based communities like Parks, Restaurants, Retail and Music. Share real recommendations, reply, react, and explore New, Trending, Nearby, For You and Saved conversations.</p><button data-release="community">Explore Communities ↗</button></article>'+
-      '<article class="c1-release-card"><strong>🔔 One familiar notification bell</strong><small>Navigation update</small><p>Your activity bell remains in the main app header. This menu now hosts feature announcements instead of duplicating Notifications.</p><button data-release="home">Back to Loop ↗</button></article>'+
-      '<article class="c1-release-card"><strong>◎ The Triple R</strong><small>Community & reputation</small><p>Contribute helpful recommendations and firsthand experiences, then follow your reputation progress. Community interactions are tied to member accounts.</p><button data-release="profile">View my reputation ↗</button></article>'+
-      '<article class="c1-release-card"><strong>📍 Discover what fits you</strong><small>Search & Explore</small><p>Explore categories including Travel, Retail, Parks, Fun & Games, Movies, Music and more. Search is still being improved through early testing.</p><button data-release="explore">Explore categories ↗</button></article>'+
+      '<div class="c1-release-title"><small>Loop™ alpha · release notes</small><h1>Fresh around the Loop '+icon('sparkle')+'</h1><p>Updates, features and things you can try right now.</p></div>'+
+      '<article class="c1-release-card"><strong>'+icon('people')+' Communities 1.0 is here</strong><small>Latest · Early access</small><p>Join multiple interest-based communities like Parks, Restaurants, Retail and Music. Share real recommendations, reply, react, and explore New, Trending, Nearby, For You and Saved conversations.</p><button data-release="community">Explore Communities ↗</button></article>'+
+      '<article class="c1-release-card"><strong>'+icon('bell')+' One familiar notification bell</strong><small>Navigation update</small><p>Your activity bell remains in the main app header. This menu now hosts feature announcements instead of duplicating Notifications.</p><button data-release="home">Back to Loop ↗</button></article>'+
+      '<article class="c1-release-card"><strong>'+icon('star')+' The Triple R</strong><small>Community & reputation</small><p>Contribute helpful recommendations and firsthand experiences, then follow your reputation progress. Community interactions are tied to member accounts.</p><button data-release="profile">View my reputation ↗</button></article>'+
+      '<article class="c1-release-card"><strong>'+icon('pin')+' Discover what fits you</strong><small>Search & Explore</small><p>Explore categories including Travel, Retail, Parks, Fun & Games, Movies, Music and more. Search is still being improved through early testing.</p><button data-release="explore">Explore categories ↗</button></article>'+
       '<p class="c1-alt">Loop is in early access. New features and recommendation coverage are still growing.</p></div>';
     document.body.append(page);
     const originalHide=window.hidePrimaryViews;

@@ -61,13 +61,13 @@ test('member safety includes block, report, and server-side send rate limits',()
 test('in-app notices and installed app updates include new files',()=>{
   assert.match(js,/refreshUnread/);
   assert.match(js,/loopInboxActivity/);
-  assert.match(sw,/loop-alpha-v32/);
+  assert.match(sw,/const CACHE_NAME = 'loop-alpha-v\d+';/);
   for(const asset of ['/social/profiles-messages.css','/social/profiles-messages.js'])assert.ok(sw.includes(asset));
   assert.match(sw,/social\\\//);
 });
 
 test('Profile has a single bottom navigation entry and drawer uses the saved member avatar',()=>{
-  assert.match(html,/<button id="navYou" onclick="showProfile\(\)">\s*<span class="nav-icon">☺<\/span><span>Profile<\/span>/);
+  assert.match(html,/<button id="navYou" onclick="showProfile\(\)">\s*<span class="nav-icon" data-loop-icon="user" aria-hidden="true"><\/span><span>Profile<\/span>/);
   assert.doesNotMatch(html,/<span class="mi">☺<\/span>Profile & Reputation<\/button>/);
   assert.match(html,/function syncDrawerAvatar\(element,profile\)/);
   assert.match(html,/syncDrawerAvatar\(drawerAvatar,data\)/);

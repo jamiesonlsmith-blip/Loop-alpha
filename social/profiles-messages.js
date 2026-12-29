@@ -6,6 +6,7 @@ const escHtml=s=>String(s==null?'':s).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'
 const uuid=s=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(s||''));
 const me=()=>typeof currentAuthUser!=='undefined'?currentAuthUser:null;
 const db=()=>typeof loopAuthClient!=='undefined'?loopAuthClient:null;
+const line=(name,variant)=>window.LoopIcons?.svg(name,variant)||'';
 const cache=new Map();
 const state={threads:[],messages:[],cards:new Map(),thread:null,loading:false,unread:0,blocked:[]};
 const icons=['🌿','🌻','🐬','🎬','🎨','🌎','☕','⭐'];
@@ -54,10 +55,11 @@ if(typeof originalApply==='function')window.applyAccountState=function(){
 async function cardsFor(ids){
  const valid=[...new Set(ids.filter(uuid))].filter(id=>!cache.has(id));
  if(!valid.length)return;
- const client=db();if(!client||!me())return;
+ const client=db(),viewer=me()?.id;if(!client||!viewer)return;
  for(let i=0;i<valid.length;i+=50){
   const set=valid.slice(i,i+50);
   const {data,error}=await client.rpc('loop_member_cards',{target_ids:set});
+  if(me()?.id!==viewer)return;
   if(error){console.warn('Loop member cards:',error.message);return;}
   for(const entry of data||[])cache.set(entry.id,entry);
  }
@@ -69,7 +71,7 @@ function refreshContributorNodes(){
   node.innerHTML=avatarHTML(card.avatar_url,card.display_name,'loop-mini-member').replace(/^<span[^>]*>/,'').replace(/<\/span>$/,'');
  });
  document.querySelectorAll('[data-loop-reputation]').forEach(node=>{
-  const card=cardFor(node.getAttribute('data-loop-reputation'));if(card)node.textContent='★ '+Number(card.reputation_score||0).toFixed(1)+'/10';
+  const card=cardFor(node.getAttribute('data-loop-reputation'));if(card)node.innerHTML=line('star')+' '+Number(card.reputation_score||0).toFixed(1)+'/10';
  });
 }
 async function enrichCommunity(posts=[],replies=[]){
@@ -79,15 +81,17 @@ async function enrichCommunity(posts=[],replies=[]){
 }
 function profileMarkup(card){
  const own=card.id===me()?.id,communities=Array.isArray(card.communities)?card.communities:[],age=Number(card.age_years);
+ const score=Number(card.reputation_score)||0,progress=window.LoopReputationProgress.fromScore(score);
+ const reputation=progress.beginner?progress.level:score.toFixed(1)+'/10 · Loop Reputation';
  const members=communities.length?'<div class="loop-public-section"><h3>Communities they share</h3><div class="loop-public-chips">'+communities.map(x=>'<span>'+escHtml(x.replace(/-/g,' '))+'</span>').join('')+'</div></div>':'';
  return '<div class="loop-public-inner"><div class="loop-public-head"><small>Loop member · Public profile</small><button type="button" class="loop-close" data-loop-close aria-label="Close profile">×</button></div>'+
    avatarHTML(card.avatar_url,card.display_name,'loop-public-avatar')+
    '<h2 class="loop-public-title">'+escHtml(card.display_name)+'</h2>'+
-   '<div class="loop-public-rep">★ '+Number(card.reputation_score||0).toFixed(1)+'/10 · Loop Reputation</div>'+
+   '<div class="loop-public-rep">'+(progress.beginner?'':line('star')+' ')+escHtml(reputation)+'</div>'+
    '<div class="loop-public-section"><h3>Interests</h3><p>'+escHtml(card.public_interests||'No interests shared yet')+'</p></div>'+
     (Number.isInteger(age)&&age>=18&&age<=120?'<div class="loop-public-section"><h3>About</h3><p>Age '+age+'</p></div>':'')+
    members+
-   '<div class="loop-public-foot"><button type="button" class="loop-member-message" data-loop-contact="'+escHtml(card.id)+'" '+(own||!card.allow_messages?'disabled':'')+'>'+(own?'Your profile':!card.allow_messages?'Not accepting messages':'✉ Ask a question')+'</button></div>'+
+   '<div class="loop-public-foot"><button type="button" class="loop-member-message" data-loop-contact="'+escHtml(card.id)+'" '+(own||!card.allow_messages?'disabled':'')+'>'+(own?'Your profile':!card.allow_messages?'Not accepting messages':line('mail')+' Ask a question')+'</button></div>'+
    '<p class="loop-public-note">Only shared interests and communities appear here. Email, work details and private preferences stay private. Message people respectfully about their contributions.</p></div>';
 }
 async function openMember(id){
@@ -155,7 +159,7 @@ function buildMessages(){
  shell.innerHTML='<header class="loop-msg-head"><h2>Messages</h2><p>Ask about firsthand recommendations and reply when it suits you. Not a live-chat service.</p></header><div id="loopMessagesBody" aria-live="polite"></div>';
  const nav=$('navMessenger');const navLabel=nav?.lastElementChild;if(navLabel)navLabel.textContent='Messages';
  const menu=[...document.querySelectorAll('.drawer-link')].find(x=>x.getAttribute('onclick')==='showMessenger()');
- if(menu)menu.innerHTML='<span class="mi">✉</span>Messages';
+ if(menu)menu.innerHTML='<span class="mi">'+line('message')+'</span>Messages';
  const existing=window.showMessenger;
  window.showMessenger=function(){existing.apply(this,arguments);if(page.classList.contains('active'))loadInbox();};
  const notice=$('activityPage')?.querySelector('.update-list');
@@ -237,7 +241,7 @@ function showMessageUI(){
   '<div class="loop-bubbles">'+(bubbles||'<p class="loop-messages-muted">Start with a question about a recommendation or experience.</p>')+'</div>'+
   '<form id="loopComposeForm" class="loop-compose"><label for="loopComposeText">Your message</label><textarea id="loopComposeText" maxlength="800" minlength="2" required placeholder="Hi! I saw your recommendation. Can I ask…?"></textarea>'+
   '<div class="loop-compose-actions"><span class="loop-messages-muted">2–800 characters · Be kind</span><button type="submit" class="loop-messages-send">Send message</button></div></form>'+
-  '<div class="loop-report-controls"><button type="button" data-msg-action="block" data-id="'+escHtml(recipient)+'">Block member</button><button type="button" data-msg-action="refresh">Refresh replies ↻</button></div></section>';
+  '<div class="loop-report-controls"><button type="button" data-msg-action="block" data-id="'+escHtml(recipient)+'">Block member</button><button type="button" data-msg-action="refresh">Refresh replies '+line('refresh')+'</button></div></section>';
 }
 async function markRead(thread){
  if(!db()||!me())return;
@@ -267,7 +271,7 @@ function updateBadges(){
  if(node){node.textContent=state.unread;node.hidden=!state.unread}
  const bell=$('homeNoticeDot');if(bell&&state.unread)bell.style.display='block';
  const card=$('loopInboxActivity');if(card){
-  card.innerHTML='<article class="loop-notify-message"><span>✉</span><span><strong>'+ (state.unread?state.unread+' unread message'+(state.unread===1?'':'s'):'Your messages')+'</strong><br><small>Private member questions and replies</small></span><button type="button" data-msg-action="inbox-open">Open Messages</button></article>';
+  card.innerHTML='<article class="loop-notify-message"><span>'+line('mail')+'</span><span><strong>'+ (state.unread?state.unread+' unread message'+(state.unread===1?'':'s'):'Your messages')+'</strong><br><small>Private member questions and replies</small></span><button type="button" data-msg-action="inbox-open">Open Messages</button></article>';
  }
 }
 async function unblockMember(id){
@@ -336,6 +340,6 @@ function init(){
  createProfileControls();setupDialogs();buildMessages();bindEvents();ownAppearance();
  refreshUnread();
 }
-window.LoopProfiles={enrichCommunity,openMember,openMessagesWith,refreshUnread,avatarHTML,clearOwnCard:()=>{if(me()?.id)cache.delete(me().id);}};
+window.LoopProfiles={loadMemberCards:cardsFor,memberCard:cardFor,enrichCommunity,openMember,openMessagesWith,refreshUnread,avatarHTML,clearOwnCard:()=>{if(me()?.id)cache.delete(me().id);}};
 init();
 })();
