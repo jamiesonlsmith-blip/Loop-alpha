@@ -89,7 +89,7 @@
       (b.year-a.year)||a.sortIndex-b.sortIndex).slice(0,limit);
   }
   // Community rank can only lift a title that actually fits the search or saved tastes.
-  function communityRank(catalog,term,saved,byKey,keyFor,limit=5){
+  function communityRank(catalog,term,saved,byKey,keyFor,limit=5,learn=()=>0){
     const queryTags=tagsFromText(term);
     const ranked=rank(catalog,term,saved,catalog.length);
     const hasTitle=ranked.some(item=>item.matchKind==='Title match');
@@ -98,14 +98,16 @@
       if(queryTags.size)return item.keywords.some(tag=>queryTags.has(tag));
       return !saved.size||item.match>0;
     }).map(item=>({...item,post:byKey.get(keyFor(item.title))||null}));
-    return result.sort((a,b)=>Number(Boolean(b.post))-Number(Boolean(a.post))).slice(0,limit);
+    const rankedWithFeedback=result.map((item,index)=>({item,order:Number(Boolean(item.post))*20-index/2+learn(item)}));
+    return rankedWithFeedback.sort((a,b)=>b.order-a.order).slice(0,limit).map(row=>row.item);
   }
   const logic={normalize,display,tagsFromText,tasteTags,rank,titleIsQuery,communityRank};
   if(typeof module!=='undefined'&&module.exports)module.exports=logic;
   if(!root.document)return;
   const doc=root.document;
   const keyFor=title=>root.LoopAttribution?.catalogKey('movies',title)||'';
-  const rankPicks=(catalog,term,saved,byKey=new Map(),limit=5)=>communityRank(catalog,term,saved,byKey,keyFor,limit);
+  const rankPicks=(catalog,term,saved,byKey=new Map(),limit=5)=>communityRank(catalog,term,saved,byKey,keyFor,limit,item=>root.LoopWorthIt?.score(feedbackItem(item))||0);
+  const feedbackItem=item=>({key:keyFor(item.title),category:'movies',title:item.title,tags:item.keywords});
   async function loadCommunity(catalog){
     return await root.LoopAttribution?.postsFor(catalog.map(item=>keyFor(item.title)),{excludeSelf:true,category:'movies'})||new Map();
   }
@@ -135,6 +137,7 @@
     if(u.protocol!=='https:'||!['www.netflix.com','tv.apple.com'].includes(u.hostname))return null;
     const link=doc.createElement('a');
     link.className='loop-watch-provider';link.href=u.href;link.target='_blank';link.rel='noopener noreferrer';
+    link.addEventListener('click',()=>root.LoopWorthIt?.queue(feedbackItem(item)));
     link.textContent=item.provider+' ↗';link.setAttribute('aria-label','Watch '+item.title+' on '+item.provider+' (opens new tab)');
     return link;
   }
@@ -161,7 +164,9 @@
       const button=doc.createElement('button');button.className='secondary loop-recommend-button';button.type='button';
       button.hidden=true;button.style.display='none';button.textContent='Recommend this';
       button.dataset.loopRecommendKey=source.dataset.loopSourceKey;button.dataset.loopRecommendCategory='movies';button.dataset.loopRecommendTitle=item.title;
-      body.append(type,heading,match,tags,desc,where,source,button);
+      body.append(type,heading,match,tags,desc,where,source);
+      root.LoopWorthIt?.badge(body,feedbackItem(item));
+      body.append(button);
       const S=root.LoopSharePicks;
       if(S)body.append(S.cardButton(()=>({title:item.title,category:'movies',member:!!item.post,
         match:item.match,matchKind:item.matchKind?.split(' ')[0].toLowerCase()})));

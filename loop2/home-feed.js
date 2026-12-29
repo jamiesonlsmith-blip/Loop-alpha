@@ -24,9 +24,18 @@
     const foods=(prefs.categories?.restaurants||[]).filter(id=>['italian','burgers','seafood','steak'].includes(id));
     return foods.length>1?foods.slice(0,2).map(id=>guide.discoveryPlan({categories:{restaurants:[id]}},category)):[primary];
   }
+  function feedbackItem(item){
+    const W=root.LoopWorthIt;
+    if(!W)return null;
+    if(item.movie)return {key:item.key,category:'movies',title:item.title,tags:item.movie.keywords};
+    if(item.kind==='community')return W.targetPost(item.post);
+    const tags=item.place?W.placeTags(item.category,item.place):W.tags(item.category,item.detail+' '+item.title);
+    return {key:item.key,category:item.category,title:item.title,tags};
+  }
   function pickTopFive(items,categories){
     const allowed=new Set(categories),groups=new Map(),seen=new Set(),picks=[];
-    for(const item of [...items].sort((a,b)=>b.score-a.score)){
+    const priority=new Map(items.map(item=>[item,item.score+(root.LoopWorthIt?.score(feedbackItem(item))||0)]));
+    for(const item of [...items].sort((a,b)=>priority.get(b)-priority.get(a))){
       const key=item.key||normalized(item.title);
       if(!allowed.has(item.category)||!key||seen.has(key))continue;
       seen.add(key);
@@ -34,7 +43,7 @@
       groups.get(item.category).push(item);
     }
     while(picks.length<maxPicks){
-      const heads=[...groups.values()].filter(group=>group.length).sort((a,b)=>b[0].score-a[0].score);
+      const heads=[...groups.values()].filter(group=>group.length).sort((a,b)=>priority.get(b[0])-priority.get(a[0]));
       if(!heads.length)break;
       for(const group of heads){picks.push(group.shift());if(picks.length===maxPicks)break;}
     }
@@ -134,11 +143,12 @@
       matchKind:item.movie?.match!=null?item.movie.matchKind?.split(' ')[0].toLowerCase():'peer'};
   }
   function showDetail(item){
+    root.LoopWorthIt?.queue(feedbackItem(item));
     if(item.kind==='place'&&typeof root.openSearchPlace==='function'){
       const place=item.place;
       root.openSearchPlace({dataset:{name:item.title,category:labels[item.category],
         sourceKey:item.key,sourceCategory:item.category,placeId:clean(place.place_id||place.osm_id||item.title).replace(/[^a-zA-Z0-9_-]+/g,'-'),
-        guideSourceId:clean(place.place_id),address:item.detail,distanceLabel:item.distance?.text||'',photo:place.loop_user_photo_url||place.loop_photo_url||'',
+        guideSourceId:clean(place.place_id),sourceTags:JSON.stringify(root.LoopWorthIt?.placeTags(item.category,place)||[]),address:item.detail,distanceLabel:item.distance?.text||'',photo:place.loop_user_photo_url||place.loop_photo_url||'',
         photoSource:place.loop_photo_source_url||'',photoGallery:place.loop_photo_gallery_url||'',matchNote:place.loop_match_note||''}});
       return;
     }
@@ -171,6 +181,7 @@
     if(root.LoopSharePicks)buttons.append(root.LoopSharePicks.cardButton(()=>shareItem(item,byline)));
     dialog.append(byline,el('p','',item.detail));
     const caution=el('span');root.LoopSkip?.renderReason(caution,item.skip);if(item.skip)dialog.append(caution);
+    root.LoopWorthIt?.badge(dialog,feedbackItem(item));
     dialog.append(buttons);
     if(item.key)root.LoopSkip?.addButton(open,{key:item.key,category:item.category,title:item.title,before:()=>dialog.close()});
     dialog.addEventListener('close',()=>dialog.remove(),{once:true});
@@ -188,6 +199,7 @@
       if(item.distance?.text)copy.append(el('small','loop-distance-label',item.distance.text));
       const byline=el('span','loop-source');root.LoopAttribution?.setAttribution(byline,item.post);copy.append(byline);
       if(item.skip){const caution=el('span');root.LoopSkip?.renderReason(caution,item.skip);copy.append(caution);}
+      root.LoopWorthIt?.badge(copy,feedbackItem(item));
       button.append(item.movie&&root.LoopWatchPicks?root.LoopWatchPicks.artNode(item.movie,'loop-tonight-watch-art'):icon,copy,el('span','loop-tonight-chevron','›'));
       button.addEventListener('click',()=>showDetail(item));li.append(button);
       if(root.LoopSharePicks){
@@ -343,5 +355,6 @@
   };
   root.addEventListener('loop:memberships-changed',()=>void refresh(true));
   root.addEventListener('loop:recommendations-changed',()=>void refresh(true));
+  root.addEventListener('loop:worth-it-updated',()=>void refresh(true));
   void refresh();
 })(typeof window==='undefined'?globalThis:window);
